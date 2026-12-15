@@ -2,7 +2,7 @@
 # -*- coding: utf-8 -*-
 """
 ================================================================================
- GERAR_PROPOSTAS.PY — Radar de Propostas do Painel Grandes e Médias Cidades
+ GERAR_PROPOSTAS.PY — Radar de Propostas do Painel Avançar Cidades
  Ministério das Cidades / Secretaria Nacional de Mobilidade — SEMOB
 ================================================================================
 
@@ -28,14 +28,9 @@ gerar_dados.py lê a base analítica e alimenta os indicadores; este script mont
 a listagem pública. Os dois leem a MESMA aba (BASEDEDADOS), então o painel e o
 Radar não podem divergir.
 
-Até 07/10/2026 este script lia a aba "Lista de Projetos", um espelho da
-BASEDEDADOS feito por fórmula, linha a linha (a linha 140 da Lista aponta para
-BASEDEDADOS!F516 e assim por diante). Quando foram inseridas linhas na
-BASEDEDADOS, as referências não acompanharam: as 38 linhas do bloco Migrado
-Novo PAC passaram a mostrar os dados de outras propostas, 11 linhas abaixo —
-no Radar apareciam compras de ônibus do Refrota no lugar de corredores. Ler a
-fonte primária elimina essa classe de erro; a aba continua útil para consulta
-no Excel, mas não alimenta mais o painel.
+A aba "Lista de Projetos" da planilha é só para consulta no Excel: espelhos
+por fórmula se deslocam quando linhas são inseridas na base, por isso o Radar
+lê a fonte primária.
 
 ONDE MEXER QUANDO A PLANILHA MUDAR
 ----------------------------------
@@ -70,7 +65,7 @@ except ImportError:
 #  1. MAPEAMENTO DA PLANILHA
 # =============================================================================
 
-PLANILHA_PADRAO = "dados/teste_grandes_e_medias.xlsx"
+PLANILHA_PADRAO = "dados/projeto_avancar_cidades_INDICADORES.xlsx"
 
 ABA_LISTA = "Lista de Projetos"
 LINHA_CABECALHO = 3
@@ -95,16 +90,19 @@ COLUNAS = {
 #   filtro: True liga o filtro por valores distintos naquela coluna
 COLUNAS_TABELA = [
     {"chave": "grupo",           "titulo": "Situação",      "tipo": "selo",   "filtro": True,  "largura": "120px"},
-    {"chave": "tipo",            "titulo": "Modalidade",    "tipo": "texto",  "filtro": True,  "largura": "150px"},
+    {"chave": "proposta",        "titulo": "Proposta",      "tipo": "texto",  "filtro": False, "largura": "130px"},
     {"chave": "uf",              "titulo": "UF",            "tipo": "texto",  "filtro": True,  "largura": "64px"},
     {"chave": "municipio",       "titulo": "Município",     "tipo": "texto",  "filtro": True,  "largura": "170px"},
-    {"chave": "proponente",      "titulo": "Proponente",    "tipo": "texto",  "filtro": True,  "largura": "210px"},
     {"chave": "empreendimento",  "titulo": "Empreendimento","tipo": "texto",  "filtro": False, "largura": "300px"},
-    {"chave": "apoio",           "titulo": "Apoio federal (R$)", "tipo": "moeda",  "filtro": False, "largura": "150px"},
-    {"chave": "valorContratado", "titulo": "Contratado (R$)","tipo": "moeda", "filtro": False, "largura": "140px"},
-    {"chave": "pctMigrado",      "titulo": "Migrado ao Novo PAC", "tipo": "percentual", "filtro": False, "largura": "120px"},
+    {"chave": "tipologia",       "titulo": "Tipologia",     "tipo": "texto",  "filtro": True,  "largura": "200px"},
+    {"chave": "faixa",           "titulo": "Porte (apoio)", "tipo": "texto",  "filtro": True,  "largura": "140px"},
+    {"chave": "apoio",           "titulo": "Apoio (R$)",    "tipo": "moeda",  "filtro": False, "largura": "130px"},
+    {"chave": "valorContratado", "titulo": "Contratado (R$)","tipo": "moeda", "filtro": False, "largura": "130px"},
+    {"chave": "valorLiberado",   "titulo": "Desembolsado (R$)", "tipo": "moeda", "filtro": False, "largura": "140px"},
+    {"chave": "pctDesembolsado", "titulo": "% desembolsado", "tipo": "percentual", "filtro": False, "largura": "110px"},
+    {"chave": "agente",          "titulo": "Agente financeiro", "tipo": "texto", "filtro": True, "largura": "140px"},
     {"chave": "situacao",        "titulo": "Situação do contrato", "tipo": "texto", "filtro": True, "largura": "170px"},
-    {"chave": "situacaoExecucao", "titulo": "Situação da execução", "tipo": "texto", "filtro": True, "largura": "170px"},
+    {"chave": "situacaoExecucao", "titulo": "Situação da execução", "tipo": "texto", "filtro": True, "largura": "160px"},
 ]
 
 
@@ -130,7 +128,6 @@ LEGENDA = [
     {"grupo": "Contratados",  "descricao": "Contratada, contratação parcial, em licitação, em andamento e concluída"},
     {"grupo": "A contratar",  "descricao": "Selecionada, em ação preparatória para contratação"},
     {"grupo": "Desistências", "descricao": "Desistência e cancelamento, em qualquer etapa"},
-    {"grupo": "Migrado",      "descricao": "Empreendimento vindo de programa anterior: o apoio federal é o investimento original do empreendimento; o contratado é só a parcela migrada ao Novo PAC"},
 ]
 
 ORDEM_GRUPOS = ["Contratados", "A contratar", "Desistências"]
@@ -197,7 +194,7 @@ def extrair(caminho):
     propostas = []
     excluidas = []
     for r in registros:
-        # noEscopo já aplica o recorte das três modalidades do painel.
+        # noEscopo já aplica o recorte do programa (Tipo = Avançar Cidades).
         if not r.get("noEscopo"):
             continue
         situacao = r.get("situacao")
@@ -207,25 +204,24 @@ def extrair(caminho):
 
         apoio = r.get("apoio") or 0.0
         contratado = r.get("valorContratado") or 0.0
-        migrado = normalizar(r.get("tipo")) == "migrado novo pac"
+        liberado = r.get("valorLiberado") or 0.0
 
         propostas.append({
-            # Tudo o que chega aqui passou pelo recorte de seleção: a coluna
-            # "Classificação" da antiga listagem só distinguia Selecionada de
-            # Habilitada, e as habilitadas ficam de fora.
             "classificacao":   "Selecionada",
+            "proposta":        r.get("proposta"),
+            "linha":           r.get("id"),
             "tipo":            r.get("tipo"),
             "uf":              r.get("uf"),
             "municipio":       r.get("municipio"),
             "proponente":      r.get("proponente"),
             "empreendimento":  r.get("empreendimento"),
-            # Migrado Novo PAC: apoio = investimento federal ORIGINAL do
-            # empreendimento (é o que a BASEDEDADOS traz na coluna Apoio);
-            # valorContratado = só a parcela migrada ao Novo PAC.
+            "tipologia":       r.get("tipologia"),
+            "faixa":           r.get("faixa"),
             "apoio":           apoio,
             "valorContratado": contratado,
-            "migrado":         migrado,
-            "pctMigrado":      round(contratado / apoio, 4) if migrado and apoio else None,
+            "valorLiberado":   liberado,
+            "pctDesembolsado": round(liberado / contratado, 4) if contratado else None,
+            "agente":          r.get("agente"),
             "situacao":        situacao,
             "situacaoExecucao": r.get("execucao"),
             "grupo":           SITUACAO_PARA_GRUPO.get(situacao, "Não classificado"),
@@ -255,7 +251,7 @@ def comparar(novas, caminho_json):
         return
 
     def chave(p):
-        return (p.get("uf"), p.get("municipio"), p.get("empreendimento"))
+        return p.get("proposta") or (p.get("uf"), p.get("municipio"), p.get("empreendimento"))
 
     mapa_antigo = {chave(p): p for p in antigas}
     mapa_novo = {chave(p): p for p in novas}
@@ -273,14 +269,14 @@ def comparar(novas, caminho_json):
     if entraram:
         log("info", f"{len(entraram)} proposta(s) nova(s) na listagem.")
     if sairam:
-        log("info", f"{len(sairam)} proposta(s) não encontrada(s) — confira se "
-                     f"não houve apenas mudança de município/empreendimento.")
+        log("info", f"{len(sairam)} proposta(s) da versão anterior não estão mais na listagem: "
+                     + ", ".join(str(k) for k in sairam[:10]))
     for antiga, nova in mudaram:
         detalhe = f"'{antiga.get('situacao')}' -> '{nova.get('situacao')}'"
         if antiga.get("valorContratado") != nova.get("valorContratado"):
             detalhe += (f" | contratado {antiga.get('valorContratado'):,.2f}"
                         f" -> {nova.get('valorContratado'):,.2f}")
-        print(f"           {nova.get('uf')} · {nova.get('municipio')}: {detalhe}")
+        print(f"           {nova.get('proposta')} · {nova.get('uf')} · {nova.get('municipio')}: {detalhe}")
 
 
 # =============================================================================
@@ -314,7 +310,6 @@ def main():
     print(f" {agora.strftime('%d/%m/%Y %H:%M')}")
     print("=" * 72)
 
-    log("info", f"Lendo '{ABA_LISTA}' de {args.planilha}")
     propostas = extrair(args.planilha)
     log("ok", f"{len(propostas)} proposta(s) extraída(s).")
 
@@ -325,11 +320,11 @@ def main():
     for p_ in propostas:
         g = p_["grupo"]
         r = resumo.setdefault(g, {"grupo": g, "quantidade": 0,
-                                  "apoio": 0.0, "contratado": 0.0})
+                                  "apoio": 0.0, "contratado": 0.0, "desembolsado": 0.0})
         r["quantidade"] += 1
-        # Migrado: no resumo entra só a parcela migrada (regra do painel)
-        r["apoio"] += p_["valorContratado"] if p_["migrado"] else p_["apoio"]
+        r["apoio"] += p_["apoio"]
         r["contratado"] += p_["valorContratado"]
+        r["desembolsado"] += p_["valorLiberado"]
     resumo = [resumo[g] for g in ORDEM_GRUPOS if g in resumo] + \
              [v for k, v in resumo.items() if k not in ORDEM_GRUPOS]
 
@@ -342,7 +337,8 @@ def main():
             "colunas": COLUNAS_TABELA,
             "legenda": LEGENDA,
             "resumo": [{**r, "apoio": round(r["apoio"], 2),
-                        "contratado": round(r["contratado"], 2)} for r in resumo],
+                        "contratado": round(r["contratado"], 2),
+                        "desembolsado": round(r["desembolsado"], 2)} for r in resumo],
         },
         "propostas": propostas,
     }

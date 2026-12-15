@@ -25,12 +25,6 @@ window.PG = window.PG || {};
     return f.visao === 'selecionado' ? 'selecionado' : 'contratado';
   }
 
-  /** Total de uma entrega (aba "Indicadores de Obra") no recorte atual;
-   *  null quando a base não traz o levantamento (cai no item principal). */
-  function entrega(r, chave) {
-    if (!r.entregas || !r.entregas.porChave[chave]) return null;
-    return r.entregas.porChave[chave].valor;
-  }
 
   var CARTOES = [
     {
@@ -86,103 +80,51 @@ window.PG = window.PG || {};
       }
     },
     {
-      chave: 'extensao',
+      chave: 'desembolso',
       acento: 'infra',
-      rotulo: function () { return 'Extensão de sistemas'; },
-      valor: function (r) {
-        var c = entrega(r, 'corredorKm'), t = entrega(r, 'trilhosKm');
-        return F.decimal(c === null ? r.totais.km : c + t, 1);
-      },
-      unidade: 'km',
+      rotulo: function () { return 'Valor desembolsado'; },
+      valor: function (r) { return F.moedaCurta(r.execucaoFinanceira.desembolsado); },
       apoio: function (r) {
-        var t = entrega(r, 'trilhosKm'), c = entrega(r, 'corredorKm');
-        // Diz a composição do número, para o cartão ser conferível de imediato.
-        if (t !== null) {
-          return F.decimal(c, 1) + ' km de corredores + ' +
-                 F.decimal(t, 1) + ' km sobre trilhos';
-        }
-        var trilhos = r.modos.filter(function (m) {
-          return ['Metrô', 'VLTs', 'Trens'].indexOf(m.chave) >= 0;
-        });
-        var km = Util.soma(trilhos, function (m) { return m.km; });
-        return F.decimal(km, 1) + ' km sobre trilhos';
+        var e = r.execucaoFinanceira;
+        return F.razao(e.desembolsado, e.contratado, 1) + ' do valor contratado';
       },
-      dica: function (r, f) {
-        if (entrega(r, 'corredorKm') !== null) {
-          return {
-            titulo: 'Extensão de sistemas',
-            linhas: [
-              ['Corredores, BRT e faixas', F.km(entrega(r, 'corredorKm'))],
-              ['Trilhos (metrô, VLT, trem)', F.km(entrega(r, 'trilhosKm'))],
-              ['Sistema viário (à parte)', F.km(entrega(r, 'viarioKm') || 0)],
-              ['Ciclovias (à parte)', F.km(entrega(r, 'cicloKm') || 0)]
-            ],
-            nota: 'Soma de corredores/BRT/faixas exclusivas e trilhos nos ' +
-                  'empreendimentos ' + rotuloVisao(f) + 's. Sistema viário e ' +
-                  'ciclovias são indicadores próprios. Nos Migrado Novo PAC, ' +
-                  'a extensão é a do empreendimento inteiro.'
-          };
-        }
-        var linhas = r.modos
-          .filter(function (m) { return m.km > 0; })
-          .slice(0, 6)
-          .map(function (m) { return [m.chave, F.km(m.km)]; });
+      dica: function (r) {
+        var e = r.execucaoFinanceira;
         return {
-          titulo: 'Extensão por modo',
-          linhas: linhas,
-          nota: 'Quilômetros de via em propostas ' + rotuloVisao(f) + 's. ' +
-                'Inclui implantação, expansão e requalificação.'
+          titulo: 'Execução financeira dos contratos',
+          linhas: [
+            ['Contratado', F.moeda(e.contratado)],
+            ['Desembolsado', F.moeda(e.desembolsado)],
+            ['A desembolsar', F.moedaCurta(e.aDesembolsar)],
+            ['Contratos', F.inteiro(e.propostas)],
+            ['Com desembolso integral', F.inteiro(e.integral)],
+            ['Ainda sem desembolso', F.inteiro(e.semDesembolso)]
+          ],
+          nota: 'Valor liberado/desembolsado pelos agentes financeiros nos ' +
+                'contratos do recorte. Não depende da visão Selecionado/Contratado.'
         };
       }
     },
     {
-      chave: 'unidades',
+      chave: 'contrapartida',
       acento: 'rodante',
-      rotulo: function () { return 'Material rodante e equipamentos'; },
-      valor: function (r) {
-        var v = entrega(r, 'veiculos');
-        if (v === null) return F.inteiro(r.totais.unidades);
-        return F.inteiro(v + entrega(r, 'its') + entrega(r, 'cco') + entrega(r, 'patios'));
-      },
-      unidade: 'un.',
+      rotulo: function () { return 'Contrapartida municipal'; },
+      valor: function (r) { return F.moedaCurta(r.totais.contrapartida); },
       apoio: function (r) {
-        var v = entrega(r, 'veiculos');
-        if (v !== null) {
-          return F.inteiro(v) + ' veículos + ' + F.inteiro(entrega(r, 'its')) +
-                 ' ITS + ' + F.inteiro(entrega(r, 'cco')) + ' CCO + ' +
-                 F.inteiro(entrega(r, 'patios')) + ' pátios';
-        }
-        var m = r.modos.filter(function (x) { return x.unidades > 0; });
-        m = Util.ordenarPor(m, function (x) { return x.unidades; }, true);
-        return m.length
-          ? 'Maior volume em ' + m[0].chave + ' (' + F.inteiro(m[0].unidades) + ' un.)'
-          : 'Sem unidades registradas no recorte';
+        var apoio = Util.soma(r.universo, function (x) { return x.apoio; });
+        return F.razao(r.totais.contrapartida, apoio, 1) + ' sobre o apoio';
       },
-      dica: function (r) {
-        if (entrega(r, 'veiculos') !== null) {
-          return {
-            titulo: 'Material rodante e equipamentos',
-            linhas: [
-              ['Veículos / material rodante', F.inteiro(entrega(r, 'veiculos')) + ' un.'],
-              ['ITS e semáforos inteligentes', F.inteiro(entrega(r, 'its')) + ' un.'],
-              ['Centros de controle (CCO)', F.inteiro(entrega(r, 'cco')) + ' un.'],
-              ['Pátios, oficinas e garagens', F.inteiro(entrega(r, 'patios')) + ' un.']
-            ],
-            nota: 'Estações, terminais, abrigos, OAE e passarelas estão em ' +
-                  '"O que o investimento entrega" › Todas as entregas.'
-          };
-        }
-        var linhas = Util.ordenarPor(
-          r.modos.filter(function (m) { return m.unidades > 0; }),
-          function (m) { return m.unidades; }, true
-        ).slice(0, 6).map(function (m) {
-          return [m.chave, F.inteiro(m.unidades) + ' un.'];
-        });
+      dica: function (r, f) {
+        var apoio = Util.soma(r.universo, function (x) { return x.apoio; });
         return {
-          titulo: 'Unidades por modo',
-          linhas: linhas,
-          nota: 'Trens, veículos, terminais, abrigos e sistemas contratados por ' +
-                'unidade, e não por extensão.'
+          titulo: 'Contrapartida municipal',
+          linhas: [
+            ['Contrapartida', F.moeda(r.totais.contrapartida)],
+            ['Apoio (financiamento)', F.moeda(apoio)],
+            ['Investimento total', F.moedaCurta(apoio + r.totais.contrapartida)]
+          ],
+          nota: 'Recursos próprios dos municípios nas propostas ' + rotuloVisao(f) +
+                's, conforme registrado na base.'
         };
       }
     },

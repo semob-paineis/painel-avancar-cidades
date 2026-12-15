@@ -60,7 +60,9 @@ window.PG = window.PG || {};
        MOCK. Só entra em cena se dados.json e dados-embutido.js falharem.
        Não representa nenhuma proposta real e sai marcada com mock: true. */
     baseDemonstracao: function () {
-      var modos = ['Metrô', 'VLTs', 'Trens', 'BRTs', 'Corredores de Ônibus', 'Terminais'];
+      var modos = ['Qualificação viária', 'Sistema viário estrutural',
+                   'Qualificação viária e mobilidade ativa', 'Qualificação viária com estudos e planos'];
+      var faixas = ['Até R$ 10 mi', 'R$ 10 a 30 mi', 'R$ 30 a 100 mi', 'Acima de R$ 100 mi'];
       var ufs = [['SP', 'Sudeste'], ['BA', 'Nordeste'], ['DF', 'Centro-Oeste'],
                  ['PR', 'Sul'], ['PA', 'Norte']];
       var etapas = ['contratado', 'contratado', 'aContratar', 'desistencia'];
@@ -70,14 +72,15 @@ window.PG = window.PG || {};
         var etapa = etapas[i % etapas.length];
         var apoio = 40e6 + (i * 37e6) % 900e6;
         registros.push({
-          id: i, tipo: 'Grandes e Médias', uf: uf[0], regiao: uf[1],
+          id: i, tipo: 'Avançar Cidades', uf: uf[0], regiao: uf[1],
           municipio: 'Município ' + (i + 1), proponente: 'Proponente ' + (i + 1),
           empreendimento: '[DEMONSTRAÇÃO] Intervenção de ' + modo,
-          modo: modo, categoria: 'Obras', fonte: i % 2 ? 'OGU' : 'FIN',
-          agente: i % 3 ? 'CAIXA' : 'BNDES', situacao: 'Demonstração',
+          modo: modo, tipologia: modo, categoria: 'Demonstração', fonte: 'FIN',
+          agente: i % 3 ? 'CAIXA' : 'BRDE', situacao: 'Demonstração',
+          faixa: faixas[i % 4], componentes: [], valorLiberado: 0,
           etapa: etapa, apoio: apoio,
           valorContratado: etapa === 'contratado' ? apoio * 0.8 : 0,
-          km: i % 2 ? (i % 17) + 1 : 0, unidades: i % 2 ? 0 : (i % 9) + 1,
+          km: 0, unidades: 0,
           anoPortaria: 2023 + (i % 4), rotuloAno: String(2023 + (i % 4)),
           noEscopo: true, alertas: []
         });
@@ -85,9 +88,11 @@ window.PG = window.PG || {};
       return {
         meta: {
           mock: true, dataAtualizacao: '—', origem: 'base de demonstração',
-          escopo: { tiposNoEscopo: ['Grandes e Médias'] },
+          escopo: { tiposNoEscopo: ['Avançar Cidades'] },
+          componentes: [],
           opcoes: {
-            cenarios: ['Consolidado', 'Grandes e Médias'],
+            cenarios: ['Consolidado'].concat(faixas),
+            faixas: faixas, tipologias: modos,
             anos: ['2023', '2024', '2025', '2026'],
             regioes: ['Norte', 'Nordeste', 'Centro-Oeste', 'Sudeste', 'Sul'],
             modos: modos
@@ -95,8 +100,8 @@ window.PG = window.PG || {};
           qualidade: { registrosComAlerta: 0, porTipo: {} },
           dicionarioAlertas: {},
           textos: {
-            tituloPainel: 'Painel de Monitoramento — Grandes e Médias Cidades',
-            programa: 'Novo PAC · Mobilidade Urbana Sustentável',
+            tituloPainel: 'Painel de Monitoramento — Avançar Cidades',
+            programa: 'Novo PAC · Avançar Cidades · Mobilidade Urbana',
             subtitulo: 'Base de demonstração',
             orgao: 'Secretaria Nacional de Mobilidade — SEMOB',
             resumo: ['Base de demonstração carregada porque dados.json não foi ' +
@@ -116,13 +121,13 @@ window.PG = window.PG || {};
 
   var Estado = {
     valores: {
-      cenario: 'Consolidado',   // Consolidado | Grandes e Médias | Governadores | ...
+      cenario: 'Consolidado',   // Consolidado | faixa de investimento (porte pelo apoio)
       visao: 'selecionado',      // contratado | selecionado
       ano: 'todos',
       regiao: 'todas',
       uf: 'todas',
       modo: 'todos',
-      metricaInfra: 'entregas'  // entregas | km | unidades | valor (componente de infraestrutura)
+      metricaInfra: 'valor'     // valor (tipologia) | componentes | faixa — bloco "O que o investimento entrega"
     },
 
     assinantes: [],
@@ -178,7 +183,8 @@ window.PG = window.PG || {};
     recortar: function (registros, f) {
       return registros.filter(function (r) {
         if (!r.noEscopo) return false;
-        if (f.cenario !== 'Consolidado' && r.tipo !== f.cenario) return false;
+        // O seletor "Porte" (chave cenario) filtra pela faixa de investimento.
+        if (f.cenario !== 'Consolidado' && r.faixa !== f.cenario) return false;
         if (f.ano !== 'todos' && r.rotuloAno !== f.ano) return false;
         if (f.regiao !== 'todas' && r.regiao !== f.regiao) return false;
         if (f.uf !== 'todas' && r.uf !== f.uf) return false;
@@ -199,31 +205,15 @@ window.PG = window.PG || {};
       });
     },
 
-    /** Valor que representa cada registro conforme a visão escolhida. */
-    /** Valor que representa cada registro conforme a visão escolhida.
-     *  Exceção: para "Migrado Novo PAC", o valor de apoio original das
-     *  propostas legadas está desatualizado/nulo em parte dos registros
-     *  antigos — a própria planilha-fonte (aba "Dados para Painel", tabela
-     *  "Evolução de Seleções por Ano") usa o Valor Contratado como o valor
-     *  de "selecionado" para esse tipo. Reproduzimos a mesma regra aqui,
-     *  no ponto único de cálculo, para que todo o painel fique consistente
-     *  com a conferência da planilha. */
+    /** Valor que representa cada registro conforme a visão escolhida:
+     *  selecionado = Apoio; contratado = Valor contratado. */
     valorDe: function (registro, visao) {
-      if (visao === 'selecionado') {
-        return registro.tipo === 'Migrado Novo PAC'
-          ? registro.valorContratado
-          : registro.apoio;
-      }
-      return registro.valorContratado;
+      return visao === 'selecionado' ? registro.apoio : registro.valorContratado;
     },
 
-    /** Valor usado para medir CUSTO por unidade entregue (R$/km).
-     *  Em "Migrado Novo PAC" o valor exibido é só a parcela migrada, mas o km
-     *  é do empreendimento inteiro — dividir um pelo outro subestima o custo.
-     *  Por isso o custo usa o investimento federal ORIGINAL (coluna Apoio;
-     *  a contrapartida dos entes ainda não está levantada). */
+    /** Mantido por compatibilidade com componentes herdados (sem custo por km). */
     valorCusto: function (registro, visao) {
-      return registro.migrado ? registro.apoio : Regras.valorDe(registro, visao);
+      return Regras.valorDe(registro, visao);
     },
 
     /** Universo de registros conforme a visão escolhida. */
@@ -244,6 +234,9 @@ window.PG = window.PG || {};
       valor: Util.soma(lista, function (r) { return Regras.valorDe(r, visao); }),
       km: Util.soma(lista, function (r) { return r.km; }),
       unidades: Util.soma(lista, function (r) { return r.unidades; }),
+      contratado: Util.soma(lista, function (r) { return r.valorContratado; }),
+      desembolsado: Util.soma(lista, function (r) { return r.valorLiberado || 0; }),
+      contrapartida: Util.soma(lista, function (r) { return r.contrapartida || 0; }),
       municipios: Util.unicos(lista, function (r) { return r.uf + '|' + r.municipio; }).length,
       ufs: Util.unicos(lista, function (r) { return r.uf; }).length
     };
@@ -261,14 +254,22 @@ window.PG = window.PG || {};
         acc.migrados += r.migrado ? 1 : 0;
         acc.km += r.km;
         acc.unidades += r.unidades;
+        acc.desembolsado += r.valorLiberado || 0;
+        acc.contratado += r.valorContratado || 0;
+        if (acc._mun.indexOf(r.uf + '|' + r.municipio) < 0) acc._mun.push(r.uf + '|' + r.municipio);
+        acc.municipios = acc._mun.length;
       },
       function (chave) {
         return { chave: chave, propostas: 0, valor: 0, valorCusto: 0,
-                 migrados: 0, km: 0, unidades: 0 };
+                 migrados: 0, km: 0, unidades: 0, desembolsado: 0, contratado: 0,
+                 municipios: 0, _mun: [] };
       }
     );
     var total = Util.soma(linhas, function (l) { return l.valor; });
-    linhas.forEach(function (l) { l.participacao = total ? l.valor / total : 0; });
+    linhas.forEach(function (l) {
+      l.participacao = total ? l.valor / total : 0;
+      delete l._mun;
+    });
     return linhas;
   }
 
@@ -276,17 +277,13 @@ window.PG = window.PG || {};
   function montarFunil(recorte) {
     var selecionados = Regras.selecionados(recorte);
     var contratados = Regras.contratados(recorte);
-    var emExecucao = contratados.filter(function (r) {
-      return r.execucao && /execu|andamento|conclu/i.test(r.execucao);
-    });
+    var comDesembolso = contratados.filter(function (r) { return (r.valorLiberado || 0) > 0; });
 
     var etapas = [
       {
         chave: 'selecionada', nome: 'Selecionadas',
         descricao: 'Aprovadas e com recurso reservado',
         quantidade: selecionados.length,
-        // Mesma regra de Regras.valorDe('selecionado'): Migrado Novo PAC
-        // usa valorContratado, os demais usam apoio.
         valor: Util.soma(selecionados, function (r) { return Regras.valorDe(r, 'selecionado'); })
       },
       {
@@ -296,10 +293,10 @@ window.PG = window.PG || {};
         valor: Util.soma(contratados, function (r) { return r.valorContratado; })
       },
       {
-        chave: 'execucao', nome: 'Em execução',
-        descricao: 'Obra ou fornecimento em andamento',
-        quantidade: emExecucao.length,
-        valor: Util.soma(emExecucao, function (r) { return r.valorContratado; })
+        chave: 'desembolso', nome: 'Desembolsado',
+        descricao: 'Recursos liberados pelo agente financeiro',
+        quantidade: comDesembolso.length,
+        valor: Util.soma(contratados, function (r) { return r.valorLiberado || 0; })
       }
     ];
 
@@ -331,102 +328,84 @@ window.PG = window.PG || {};
     };
   }
 
-  /** Infraestrutura por modo — componente central do painel. */
-  // "Estudos e Projetos" é uma categoria (natureza do gasto), não um modo de
-  // transporte — mas um registro de estudo/projeto ainda carrega um modo
-  // (ex.: um projeto de VLT tem modo="VLTs"). Se agrupássemos só por modo,
-  // esse valor entraria misturado com obra física do mesmo modo, inflando
-  // "o que o investimento entrega" com dinheiro que ainda não virou km nem
-  // unidade nenhuma. Por isso esses registros ganham um item próprio aqui,
-  // à parte do modo a que se referem — a mesma separação que "Natureza do
-  // apoio" já faz, só que também no componente por modo e no filtro.
-  var CATEGORIA_ESTUDOS_PROJETOS = 'Estudos e Projetos';
+  /* ----------------------------------------------------------------------
+     O QUE O INVESTIMENTO ENTREGA — medido pelo VALOR (decisão SEMOB,
+     15/12/2026). Três leituras:
+       tipologia    classificação exclusiva: soma 100% sem repetição
+       componentes  escopos citados (pavimentação, drenagem...): NÃO aditivo
+       faixa        porte da proposta pelo apoio
+     ---------------------------------------------------------------------- */
 
   function chaveModoOuCategoria(r) {
-    // Tipologia do empreendimento (aba 'Indicadores de Obra'): classificação
-    // única por empreendimento, que soma 100% do valor sem sobreposição.
-    if (r.tipologia) return r.tipologia;
-    if (r.categoria === CATEGORIA_ESTUDOS_PROJETOS) {
-      return CATEGORIA_ESTUDOS_PROJETOS;
-    }
-    return r.modo || 'Não classificado';
+    return r.tipologia || r.modo || 'Não classificado';
+  }
+
+  function ordenarPelaLista(linhas, lista) {
+    if (!lista || !lista.length) return linhas;
+    return linhas.slice().sort(function (a, b) {
+      var ia = lista.indexOf(a.chave), ib = lista.indexOf(b.chave);
+      return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib);
+    });
   }
 
   function porModo(lista, visao) {
     var linhas = porDimensao(lista, visao, chaveModoOuCategoria);
-    linhas.forEach(function (l) {
-      l.temExtensao = l.km > 0;
-      l.temUnidades = l.unidades > 0;
-    });
     return Util.ordenarPor(linhas, function (l) { return l.valor; }, true);
   }
 
-  /* ----------------------------------------------------------------------
-     ENTREGAS — tudo o que os empreendimentos entregam (aba "Indicadores de
-     Obra"). Cada empreendimento carrega suas quantidades em UM registro
-     (r.entregas); aqui elas são somadas para o universo filtrado.
-     ---------------------------------------------------------------------- */
-
-  var ROTULO_COMPONENTE_OAE = {
-    viadutos: 'Viadutos',
-    pontes: 'Pontes',
-    outrasOAE: 'Túneis, trincheiras, elevados e outras'
-  };
-
-  /** Resumo dos empreendimentos "Migrado Novo PAC" do universo: o valor
-   *  exibido no painel é só a parcela migrada; o investimento original é o
-   *  apoio federal do empreendimento inteiro. */
-  function resumirMigrados(universo) {
-    var migrados = universo.filter(function (r) { return r.migrado; });
-    var parcela = Util.soma(migrados, function (r) { return r.valorContratado; });
-    var original = Util.soma(migrados, function (r) { return r.apoio; });
-    return {
-      propostas: migrados.length,
-      parcela: parcela,
-      original: original,
-      percentual: original ? parcela / original : 0
-    };
+  function porFaixa(lista, visao) {
+    var faixas = ((Dados.meta || {}).opcoes || {}).faixas || [];
+    return ordenarPelaLista(
+      porDimensao(lista, visao, function (r) { return r.faixa || 'Não informada'; }), faixas);
   }
 
-  function agregarEntregas(universo) {
-    var metaEntregas = (Dados.meta && Dados.meta.entregas) || null;
-    if (!metaEntregas || !metaEntregas.dicionario) return null;
-
-    var itens = metaEntregas.dicionario.map(function (d) {
-      return {
-        chave: d.chave, rotulo: d.rotulo, unidade: d.unidade, grupo: d.grupo,
-        valor: 0, empreendimentos: 0, valorMigrado: 0, empreendimentosMigrados: 0,
-        componentes: null
-      };
+  /** Componentes citados no escopo. Uma proposta conta em todos os que cita,
+   *  por isso as linhas NÃO se somam. */
+  function agregarComponentes(universo, visao) {
+    var dic = (Dados.meta && Dados.meta.componentes) || [];
+    if (!dic.length) return null;
+    var itens = dic.map(function (d) {
+      return { chave: d.chave, rotulo: d.rotulo, grupo: d.grupo,
+               propostas: 0, valor: 0, desembolsado: 0, registros: [] };
     });
-    var base = universo.filter(function (r) { return r.entregas; });
-
-    base.forEach(function (r) {
-      itens.forEach(function (it) {
-        var v = r.entregas[it.chave] || 0;
-        if (v > 0) {
-          it.valor += v;
-          it.empreendimentos += 1;
-          if (r.migrado) { it.valorMigrado += v; it.empreendimentosMigrados += 1; }
-        }
-      });
-    });
-
-    // Composição da OAE (viadutos + pontes + outras), usada na dica.
-    itens.forEach(function (it) {
-      if (it.chave !== 'oae') return;
-      it.componentes = (metaEntregas.composicaoOAE || []).map(function (k) {
-        return {
-          chave: k, rotulo: ROTULO_COMPONENTE_OAE[k] || k,
-          valor: Util.soma(base, function (r) { return r.entregas[k] || 0; })
-        };
-      }).filter(function (c) { return c.valor > 0; });
-    });
-
     var porChave = {};
     itens.forEach(function (it) { porChave[it.chave] = it; });
+    var semDetalhe = { propostas: 0, valor: 0 };
+    universo.forEach(function (r) {
+      var cs = r.componentes || [];
+      if (!cs.length) {
+        semDetalhe.propostas += 1;
+        semDetalhe.valor += Regras.valorDe(r, visao);
+      }
+      cs.forEach(function (c) {
+        var it = porChave[c];
+        if (!it) return;
+        it.propostas += 1;
+        it.valor += Regras.valorDe(r, visao);
+        it.desembolsado += r.valorLiberado || 0;
+        it.registros.push(r);
+      });
+    });
+    return { itens: itens, porChave: porChave, semDetalhe: semDetalhe,
+             propostas: universo.length };
+  }
 
-    return { itens: itens, porChave: porChave, empreendimentos: base.length };
+  /** Execução financeira dos contratos do recorte (independe da visão). */
+  function execucaoFinanceira(recorte) {
+    var contratados = Regras.contratados(recorte);
+    var contratado = Util.soma(contratados, function (r) { return r.valorContratado; });
+    var desembolsado = Util.soma(contratados, function (r) { return r.valorLiberado || 0; });
+    return {
+      propostas: contratados.length,
+      contratado: contratado,
+      desembolsado: desembolsado,
+      aDesembolsar: Math.max(0, contratado - desembolsado),
+      percentual: contratado ? desembolsado / contratado : 0,
+      semDesembolso: contratados.filter(function (r) { return !(r.valorLiberado > 0); }).length,
+      integral: contratados.filter(function (r) {
+        return r.valorContratado > 0 && (r.valorLiberado || 0) >= r.valorContratado - 0.01;
+      }).length
+    };
   }
 
   /** Ordena anos com "Anterior a 2023" sempre na frente. */
@@ -466,15 +445,18 @@ window.PG = window.PG || {};
 
       funil: montarFunil(recorte),
       modos: porModo(universo, f.visao),
-      entregas: agregarEntregas(universo),
-      migrados: resumirMigrados(universo),
+      faixas: porFaixa(universo, f.visao),
+      componentes: agregarComponentes(universo, f.visao),
+      execucaoFinanceira: execucaoFinanceira(recorte),
+      entregas: null,
+      migrados: { propostas: 0, parcela: 0, original: 0, percentual: 0 },
       regioes: regioes,
       anos: ordenarAnos(porDimensao(universo, f.visao, function (r) { return r.rotuloAno; })),
       ufs: Util.ordenarPor(
         porDimensao(universo, f.visao, function (r) { return r.uf; }),
         function (l) { return l.valor; }, true),
       fontes: porDimensao(universo, f.visao, function (r) {
-        return r.fonte === 'OGU' ? 'OGU' : 'Financiamento';
+        return r.fonte === 'OGU' ? 'OGU' : 'Financiamento (FGTS)';
       }),
       agentes: Util.ordenarPor(
         porDimensao(universo, f.visao, function (r) {
@@ -482,10 +464,15 @@ window.PG = window.PG || {};
           if (a.indexOf('CAIXA') >= 0) return 'CAIXA';
           if (a.indexOf('BNDES') >= 0) return 'BNDES';
           if (a.indexOf('BRDE') >= 0 || a.indexOf('BDRE') >= 0) return 'BRDE';
+          if (a.indexOf('FOMENTO') >= 0) return 'Fomento Paraná';
           return 'Outros';
         }),
         function (l) { return l.valor; }, true),
+      // "categoria" = Situação da execução (ver gerar_dados.py).
       categorias: Util.ordenarPor(
+        porDimensao(universo, f.visao, function (r) { return r.categoria; }),
+        function (l) { return l.valor; }, true),
+      execucoes: Util.ordenarPor(
         porDimensao(universo, f.visao, function (r) { return r.categoria; }),
         function (l) { return l.valor; }, true),
 
@@ -498,7 +485,10 @@ window.PG = window.PG || {};
   // município) sem reimplementar nenhuma regra: o cálculo continua sendo este.
   Dados.totalizar = totalizar;
   Dados.porDimensao = porDimensao;
-  Dados.agregarEntregas = agregarEntregas;
+  Dados.agregarComponentes = agregarComponentes;
+  Dados.agregarEntregas = function () { return null; };   // sem quantitativos neste programa
+  Dados.porFaixa = porFaixa;
+  Dados.execucaoFinanceira = execucaoFinanceira;
   Dados.chaveModoOuCategoria = chaveModoOuCategoria;
 
   PG.Dados = Dados;

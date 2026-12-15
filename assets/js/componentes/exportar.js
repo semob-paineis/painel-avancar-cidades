@@ -37,7 +37,7 @@ window.PG = window.PG || {};
   function nomeArquivo(extensao) {
     var d = new Date();
     var p = function (n) { return String(n).padStart(2, '0'); };
-    return 'painel-grandes-medias-cidades_' +
+    return 'painel-avancar-cidades_' +
            d.getFullYear() + p(d.getMonth() + 1) + p(d.getDate()) + '_' +
            p(d.getHours()) + p(d.getMinutes()) + '.' + extensao;
   }
@@ -197,12 +197,12 @@ window.PG = window.PG || {};
     // interno (ex.: "Selecionado", não "selecionado"), para bater 100% com
     // o que a pessoa vê na tela.
     var filtros = [
-      'Modalidade: ' + (valorSegmentado('filtroCenario') || '—'),
+      'Porte: ' + (valorSegmentado('filtroCenario') || '—'),
       'Visão: ' + (valorSegmentado('filtroVisao') || '—'),
       'Ano: ' + (valorSelect('filtroAno') || '—'),
       'Região: ' + (valorSelect('filtroRegiao') || '—'),
       'UF: ' + (valorSelect('filtroUF') || '—'),
-      'Tipo de investimento: ' + (valorSelect('filtroModo') || '—')
+      'Tipologia: ' + (valorSelect('filtroModo') || '—')
     ].join('   ·   ');
 
     pdf.setFont('helvetica', 'bold');
@@ -218,21 +218,6 @@ window.PG = window.PG || {};
     pdf.text(linhasFiltros, margem, y);
     y += linhasFiltros.length * 3.8 + 3;
 
-    // Cenário Migrado Novo PAC: o valor é só a parcela migrada, enquanto km e
-    // unidades são do empreendimento inteiro — o leitor do PDF precisa saber.
-    if (valorSegmentado('filtroCenario') === 'Migrado Novo PAC') {
-      pdf.setFont('helvetica', 'bold');
-      pdf.setFontSize(7.5);
-      pdf.setTextColor(122, 84, 16);
-      var nota = 'Leitura do cenário Migrado Novo PAC: o valor exibido é a ' +
-        'parcela migrada ao Novo PAC; extensões e unidades referem-se ao ' +
-        'empreendimento inteiro; o investimento original considera apenas ' +
-        'recursos federais (apoio), sem contrapartida dos entes.';
-      var linhasNota = pdf.splitTextToSize(nota, largura);
-      pdf.text(linhasNota, margem, y);
-      y += linhasNota.length * 3.5 + 3;
-    }
-
     pdf.setDrawColor(222, 226, 232);
     pdf.line(margem, y, margem + largura, y);
     y += 4;
@@ -247,7 +232,7 @@ window.PG = window.PG || {};
       pdf.setFont('helvetica', 'normal');
       pdf.setFontSize(7.5);
       pdf.setTextColor(150, 156, 166);
-      pdf.text('Painel de Monitoramento — Grandes e Médias Cidades · SEMOB',
+      pdf.text('Painel de Monitoramento — Avançar Cidades · SEMOB',
                 margem, margem + alturaUtil + 5);
       var rotulo = 'Página ' + i + ' de ' + total;
       pdf.text(rotulo, margem + largura - pdf.getTextWidth(rotulo),
@@ -422,22 +407,18 @@ window.PG = window.PG || {};
      *  tela possa ser refeito por fora, no Excel. */
     dados: function (resultado) {
       var F = PG.Formato;
-      var cabecalhos = ['Proposta', 'Modalidade', 'UF', 'Região', 'Município', 'Proponente',
-                        'Empreendimento', 'Tipologia', 'Modo (item principal)', 'Categoria', 'Situação',
-                        'Etapa', 'Ano portaria', 'Fonte', 'Agente',
-                        'Apoio (R$)', 'Contratado (R$)', 'Valor considerado (R$)',
-                        'Extensão do item principal (km)',
-                        'Unidades do item principal', 'Migrado Novo PAC',
-                        'Corredores/BRT (km)', 'Trilhos (km)',
-                        'Sistema viário (km)', 'Ciclovias (km)', 'Estações',
-                        'Terminais', 'Abrigos/paradas', 'OAE', 'Passarelas',
-                        'Veículos', 'ITS/semáforos', 'CCO', 'Pátios',
-                        'Projetos/estudos'];
-      // As quantidades de "Indicadores de Obra" vêm em um único registro por
-      // empreendimento; nos demais a coluna fica vazia (evita contar em dobro).
-      var CHAVES_ENTREGAS = ['corredorKm', 'trilhosKm', 'viarioKm', 'cicloKm',
-        'estacoes', 'terminais', 'abrigos', 'oae', 'passarelas', 'veiculos',
-        'its', 'cco', 'patios', 'projetos'];
+      var cabecalhos = ['Proposta', 'Linha na base', 'UF', 'Região', 'Município', 'Proponente',
+                        'Empreendimento', 'Tipologia', 'Situação da classificação',
+                        'Porte (faixa de apoio)', 'Componentes citados',
+                        'Situação do contrato', 'Etapa', 'Situação da execução',
+                        'Ano portaria', 'Fonte', 'Agente financeiro', 'Data de assinatura',
+                        'Apoio (R$)', 'Contrapartida (R$)', 'Contratado (R$)',
+                        'Desembolsado (R$)', 'Valor considerado (R$)'];
+      var dic = (PG.Dados.meta && PG.Dados.meta.componentes) || [];
+      var rotuloComp = function (c) {
+        var d = dic.filter(function (x) { return x.chave === c; })[0];
+        return d ? d.rotulo : c;
+      };
       // Quebras de linha vindas da planilha viram " / ": uma proposta por
       // linha do arquivo, do jeito que o Excel e o Sheets esperam.
       var limpar = function (v) {
@@ -445,14 +426,13 @@ window.PG = window.PG || {};
       };
       var visao = PG.Estado.valores.visao;
       var linhas = resultado.universo.map(function (r) {
-        return [r.proposta, r.tipo, r.uf, r.regiao, r.municipio, r.proponente,
-                r.empreendimento, r.tipologia || '', r.modo, r.categoria, r.situacao, r.etapa,
-                r.rotuloAno, r.fonte, r.agente,
-                r.apoio, r.valorContratado, PG.Regras.valorDe(r, visao),
-                r.km, r.unidades,
-                r.migrado ? 'Sim' : 'Não'].concat(CHAVES_ENTREGAS.map(function (k) {
-                  return r.entregas ? r.entregas[k] : '';
-                })).map(limpar);
+        return [r.proposta, r.id, r.uf, r.regiao, r.municipio, r.proponente,
+                r.empreendimento, r.tipologia || '', r.situacaoClassificacao || '',
+                r.faixa || '', (r.componentes || []).map(rotuloComp).join(' + '),
+                r.situacao, r.etapa, r.execucao || '',
+                r.rotuloAno, r.fonte, r.agente, r.dataAssinatura || '',
+                r.apoio, r.contrapartida, r.valorContratado,
+                r.valorLiberado, PG.Regras.valorDe(r, visao)].map(limpar);
       });
       PG.Tabelas.exportarCSV(nomeArquivo('csv'), cabecalhos, linhas);
     }

@@ -198,10 +198,10 @@
     montarSegmentado(document.getElementById('filtroCenario'),
       (opcoes.cenarios || ['Consolidado']).map(function (c) {
         return {
-          valor: c, rotulo: c,
+          valor: c, rotulo: c === 'Consolidado' ? 'Todos' : c,
           descricao: c === 'Consolidado'
-            ? 'Todas as modalidades no escopo do painel'
-            : 'Apenas propostas da modalidade ' + c
+            ? 'Todas as propostas, de qualquer porte'
+            : 'Apenas propostas com apoio na faixa ' + c
         };
       }), 'cenario');
 
@@ -215,7 +215,7 @@
     montarSelecao('filtroAno', opcoes.anos || [], 'ano', 'Todos os anos');
     montarSelecao('filtroRegiao', opcoes.regioes || [], 'regiao', 'Todas as regiões');
     montarSelecao('filtroUF', ufsParaFiltro(), 'uf', 'Todas as UFs');
-    montarSelecao('filtroModo', modosParaFiltro(opcoes), 'modo', 'Todos os tipos');
+    montarSelecao('filtroModo', modosParaFiltro(opcoes), 'modo', 'Todas as tipologias');
     ligarCascataUF();
 
     var limpar = document.getElementById('btnLimparFiltros');
@@ -227,12 +227,12 @@
     }
 
     montarSegmentado(document.getElementById('metricaInfra'), [
-      { valor: 'entregas', rotulo: 'Todas as entregas',
-        descricao: 'Corredores, trilhos, estações, terminais, OAE, abrigos, veículos...' },
-      { valor: 'km', rotulo: 'Extensão', descricao: 'Quilômetros de via (item principal)' },
-      { valor: 'unidades', rotulo: 'Unidades',
-        descricao: 'Material rodante, terminais, abrigos e sistemas (item principal)' },
-      { valor: 'valor', rotulo: 'Investimento', descricao: 'Valor por tipologia' }
+      { valor: 'valor', rotulo: 'Por tipologia',
+        descricao: 'Investimento por tipologia (classificação exclusiva, soma 100%)' },
+      { valor: 'faixa', rotulo: 'Por porte',
+        descricao: 'Investimento por faixa de apoio da proposta' },
+      { valor: 'componentes', rotulo: 'Por componente',
+        descricao: 'Pavimentação, drenagem, calçadas, mobilidade ativa... (não aditivo)' }
     ], 'metricaInfra');
   }
 
@@ -243,6 +243,16 @@
       .forEach(function (par) {
         var campo = document.getElementById(par[0]);
         if (campo) campo.value = PG.Estado.valores[par[1]];
+      });
+    // Os seletores segmentados também podem mudar por fora (o bloco de
+    // entregas filtra por porte; o assistente aplica recortes).
+    [['filtroCenario', 'cenario'], ['filtroVisao', 'visao'], ['metricaInfra', 'metricaInfra']]
+      .forEach(function (par) {
+        var caixa = document.getElementById(par[0]);
+        if (!caixa) return;
+        Array.prototype.forEach.call(caixa.querySelectorAll('button'), function (b) {
+          b.setAttribute('aria-pressed', b.dataset.valor === PG.Estado.valores[par[1]] ? 'true' : 'false');
+        });
       });
   }
 
@@ -267,7 +277,6 @@
     PG.Infraestrutura.renderizar(
       document.getElementById('infraestrutura'), resultado, filtros);
 
-    renderizarAvisoMigrado(resultado, filtros);
     renderizarRegioes(resultado, filtros);
     renderizarAnos(resultado, filtros);
     renderizarMapa(resultado, filtros);
@@ -276,37 +285,6 @@
     renderizarResumo(resultado, filtros);
     renderizarQualidade(resultado);
     atualizarContadores(resultado, filtros);
-  }
-
-  /* ======================================================================
-     AVISO "MIGRADO NOVO PAC"
-     ----------------------------------------------------------------------
-     No cenário Migrado Novo PAC o valor exibido é só a parcela migrada ao
-     Novo PAC, enquanto km e unidades são do empreendimento inteiro. O aviso
-     fica dentro de #areaExportavel, então também sai no PNG e no PDF.
-     ====================================================================== */
-
-  function renderizarAvisoMigrado(resultado, filtros) {
-    var alvo = document.getElementById('avisoMigrado');
-    if (!alvo) return;
-    var m = resultado.migrados;
-    if (filtros.cenario !== 'Migrado Novo PAC' || !m || !m.propostas) {
-      alvo.classList.add('oculto');
-      alvo.innerHTML = '';
-      return;
-    }
-    alvo.classList.remove('oculto');
-    alvo.innerHTML =
-      '<div><strong>Leitura do cenário Migrado Novo PAC.</strong> Estes ' +
-      'empreendimentos já existiam em programas anteriores e apenas parte do ' +
-      'investimento migrou para o Novo PAC. O <strong>valor</strong> exibido é ' +
-      'a parcela migrada (<strong>' + F.moedaCurta(m.parcela) + '</strong>); o ' +
-      '<strong>investimento federal original</strong> desses ' +
-      F.inteiro(m.propostas) + ' registros é <strong>' + F.moedaCurta(m.original) +
-      '</strong> (a parcela migrada equivale a ' + F.percentual(m.percentual, 1) +
-      '). Já <strong>km e unidades</strong> referem-se ao empreendimento inteiro, ' +
-      'e o custo por km usa o investimento federal original. A contrapartida ' +
-      'dos entes não está incluída.</div>';
   }
 
   /* ======================================================================
@@ -337,101 +315,78 @@
           chave: chave, proposta: r.proposta, tipo: r.tipo, uf: r.uf,
           municipio: r.municipio, proponente: r.proponente,
           empreendimento: r.empreendimento, tipologia: r.tipologia,
-          idGoverna: r.idGoverna, linhas: [],
-          situacao: r.situacao, modos: [], km: 0, unidades: 0, valor: 0,
-          entregas: null
+          faixa: r.faixa, componentes: (r.componentes || []).slice(),
+          agente: r.agente, linhas: [], situacao: r.situacao, execucao: r.execucao,
+          modos: [], km: 0, unidades: 0, valor: 0, apoio: 0, contratado: 0,
+          desembolsado: 0, entregas: null
         };
         ordem.push(chave);
       }
 
       var g = grupos[chave];
       g.linhas.push(r.id);
-      if (!g.idGoverna && r.idGoverna) g.idGoverna = r.idGoverna;
       if (r.modo && g.modos.indexOf(r.modo) < 0) g.modos.push(r.modo);
-      g.km += r.km || 0;
-      g.unidades += r.unidades || 0;
       g.valor += PG.Regras.valorDe(r, filtros.visao) || 0;
-      // As quantidades do levantamento ficam em um registro por
-      // empreendimento (o mesmo que alimenta "O que o investimento entrega").
-      if (r.entregas) g.entregas = r.entregas;
+      g.apoio += r.apoio || 0;
+      g.contratado += r.valorContratado || 0;
+      g.desembolsado += r.valorLiberado || 0;
     });
 
     return ordem.map(function (chave) { return grupos[chave]; });
   }
 
-  // Rótulos curtos das entregas, para caber em uma célula da tabela.
-  var ENTREGA_CURTA = {
-    corredorKm: 'corredor/BRT', trilhosKm: 'trilhos', viarioKm: 'sist. viário',
-    cicloKm: 'ciclovia', estacoes: 'estações', terminais: 'terminais',
-    abrigos: 'abrigos', oae: 'OAE', passarelas: 'passarelas',
-    veiculos: 'veículos', its: 'ITS', cco: 'CCO', patios: 'pátios',
-    projetos: 'projetos', extProjetadaKm: 'km projetados'
-  };
-
-  /** "14,9 km trilhos · 44 veículos · 6 estações" — o que aquela proposta
-   *  entrega, nas mesmas quantidades somadas no bloco de entregas. */
-  function textoEntregasDaProposta(linha) {
-    var dic = (PG.Dados.meta.entregas || {}).dicionario;
-    if (!dic || !linha.entregas) return null;
-    var partes = [];
-    dic.forEach(function (d) {
-      var v = linha.entregas[d.chave] || 0;
-      if (v <= 0) return;
-      partes.push((d.unidade === 'km' ? F.decimal(v, 1) + ' km' : F.inteiro(v)) +
-                  ' ' + (ENTREGA_CURTA[d.chave] || d.rotulo));
+  /** "Pavimentação · Drenagem" — componentes citados no escopo da proposta. */
+  function textoComponentesDaProposta(linha) {
+    var dic = PG.Dados.meta.componentes || [];
+    var nomes = (linha.componentes || []).map(function (c) {
+      var d = dic.filter(function (x) { return x.chave === c; })[0];
+      return d ? d.rotulo : c;
     });
-    return partes.length ? partes.join(' · ') : null;
+    return nomes.length ? nomes.join(' · ') : null;
   }
 
   function dicaPropostaSelecao(linha, filtros) {
-    var dic = (PG.Dados.meta.entregas || {}).dicionario || [];
-    var linhas = [
-      ['Proposta', linha.proposta || '—'],
-      ['Tipologia', linha.tipologia || '—'],
-      ['Modo do item principal', linha.modos.join(' + ') || '—'],
-      [rotuloValor(filtros), F.moeda(linha.valor)]
-    ];
-    if (linha.entregas) {
-      dic.forEach(function (d) {
-        var v = linha.entregas[d.chave] || 0;
-        if (v > 0) {
-          linhas.push([d.rotulo, (d.unidade === 'km' ? F.decimal(v, 1) + ' km'
-                                                     : F.inteiro(v) + ' un.')]);
-        }
-      });
-    }
     return {
       titulo: F.resumirTexto(linha.empreendimento, 90),
-      linhas: linhas,
-      nota: linha.entregas
-        ? 'Quantidades do levantamento por empreendimento — as mesmas somadas ' +
-          'em "O que o investimento entrega".'
-        : 'Esta proposta compõe um empreendimento cujas quantidades estão ' +
-          'lançadas em outra proposta do mesmo empreendimento.'
+      linhas: [
+        ['Proposta', linha.proposta || '—'],
+        ['Tipologia', linha.tipologia || '—'],
+        ['Porte (apoio)', linha.faixa || '—'],
+        ['Componentes citados', textoComponentesDaProposta(linha) || 'não detalhados no nome'],
+        ['Situação', (linha.situacao || '—') + (linha.execucao ? ' · ' + linha.execucao : '')],
+        ['Apoio', F.moeda(linha.apoio)],
+        ['Contratado', F.moeda(linha.contratado)],
+        ['Desembolsado', F.moeda(linha.desembolsado)]
+      ],
+      nota: 'Agente financeiro: ' + (linha.agente || '—') + '. Linha na base: ' +
+            linha.linhas.join(', ') + '.'
     };
   }
 
   function colunasPropostasSelecao(filtros) {
     return [
       { titulo: 'Proposta', obter: function (l) {
-          if (l.proposta && l.proposta !== 's/n') return l.proposta;
-          return l.idGoverna ? 'ID Governa ' + l.idGoverna : 'sem nº';
+          return (l.proposta && l.proposta !== 's/n') ? l.proposta : 'sem nº';
         } },
       { titulo: 'Linha na base', numerica: true,
         obter: function (l) { return l.linhas.join(', '); } },
-      { titulo: 'Modalidade', obter: function (l) { return l.tipo || '—'; } },
       { titulo: 'UF', obter: function (l) { return l.uf || '—'; } },
       { titulo: 'Município', obter: function (l) { return l.municipio || '—'; } },
-      { titulo: 'Proponente', obter: function (l) { return l.proponente || '—'; } },
       { titulo: 'Empreendimento', obter: function (l) { return l.empreendimento || '—'; } },
       { titulo: 'Tipologia', obter: function (l) { return l.tipologia || '—'; } },
+      { titulo: 'Porte', obter: function (l) { return l.faixa || '—'; } },
+      { titulo: 'Componentes',
+        obter: function (l) { return textoComponentesDaProposta(l) || '—'; } },
       { titulo: 'Situação', obter: function (l) { return l.situacao || '—'; } },
-      { titulo: 'Entregas levantadas',
-        obter: function (l) { return textoEntregasDaProposta(l) || '—'; } },
       { titulo: rotuloValor(filtros), numerica: true,
         obter: function (l) { return F.moedaCurta(l.valor); },
         total: function (ls) {
           return F.moedaCurta(Util.soma(ls, function (l) { return l.valor; }));
+        } },
+      { titulo: 'Desembolsado', numerica: true,
+        obter: function (l) { return F.moedaCurta(l.desembolsado); },
+        total: function (ls) {
+          return F.moedaCurta(Util.soma(ls, function (l) { return l.desembolsado; }));
         } }
     ];
   }
@@ -561,23 +516,22 @@
   }
 
   function renderizarFinanciamento(resultado, filtros) {
-    var coresFonte = {
-      'OGU': Paleta.variavel('--gov-verde'),
-      'Financiamento': Paleta.variavel('--gov-azul')
-    };
+    // Bloco 1: execução financeira dos contratos (desembolsado × a desembolsar).
+    var ef = resultado.execucaoFinanceira;
+    var partes = [
+      { chave: 'Desembolsado', valor: ef.desembolsado, cor: Paleta.variavel('--gov-verde') },
+      { chave: 'A desembolsar', valor: ef.aDesembolsar, cor: Paleta.variavel('--gov-azul-claro') }
+    ];
     PG.Graficos.rosca('graficoFontes', {
-      rotulos: resultado.fontes.map(function (l) { return l.chave; }),
-      valores: resultado.fontes.map(function (l) { return l.valor; }),
-      cores: resultado.fontes.map(function (l) {
-        return coresFonte[l.chave] || Paleta.variavel('--modo-outros');
-      })
+      rotulos: partes.map(function (l) { return l.chave; }),
+      valores: partes.map(function (l) { return l.valor; }),
+      cores: partes.map(function (l) { return l.cor; })
     });
     PG.Graficos.legenda(document.getElementById('legendaFontes'),
-      resultado.fontes.map(function (l) {
+      partes.map(function (l) {
         return {
-          cor: coresFonte[l.chave] || Paleta.variavel('--modo-outros'),
-          rotulo: l.chave,
-          valor: F.moedaCurta(l.valor) + ' · ' + F.percentual(l.participacao, 1)
+          cor: l.cor, rotulo: l.chave,
+          valor: F.moedaCurta(l.valor) + ' · ' + F.razao(l.valor, ef.contratado, 1)
         };
       }));
 
@@ -594,6 +548,7 @@
         };
       }));
 
+    // Bloco 3: situação da execução (campo "Situação da execução" da base).
     PG.Graficos.barras('graficoCategorias', {
       rotulos: resultado.categorias.map(function (l) { return l.chave; }),
       valores: resultado.categorias.map(function (l) { return l.valor; }),
@@ -606,7 +561,7 @@
       resultado.categorias.map(function (l, i) {
         return {
           cor: Paleta.sequencia(i + 2), rotulo: l.chave,
-          valor: F.percentual(l.participacao, 1) + ' · ' + F.moedaCurta(l.valor)
+          valor: F.inteiro(l.propostas) + ' prop. · ' + F.moedaCurta(l.valor)
         };
       }));
   }
@@ -615,75 +570,40 @@
      O texto vem da base (TEXTOS em gerar_dados.py); os números são calculados
      no recorte atual e inseridos ao final, para nunca ficarem defasados.    */
 
-  /** Parágrafo sobre o que o conjunto entrega. Usa o levantamento por
-   *  empreendimento ("Indicadores de Obra") quando a base o traz; sem ele,
-   *  volta ao item principal de cada proposta. */
-  function textoEntregas(resultado, filtros, kmTrilhos) {
-    var e = resultado.entregas;
-    var pre = 'O conjunto ' + rotuloValor(filtros).toLowerCase() + ' corresponde a <strong>';
-    if (!e) {
-      return pre + F.km(resultado.totais.km) + '</strong> de infraestrutura, dos ' +
-        'quais <strong>' + F.km(kmTrilhos) + '</strong> em sistemas sobre trilhos ' +
-        '(metrô, VLT e trem urbano), além de <strong>' +
-        F.inteiro(resultado.totais.unidades) + ' unidades</strong> de material ' +
-        'rodante, terminais, abrigos e sistemas.';
-    }
-    var v = function (chave) { return e.porChave[chave] ? e.porChave[chave].valor : 0; };
-    var partes = [];
-    partes.push('<strong>' + F.km(v('corredorKm')) + '</strong> de corredores, BRT e ' +
-                'faixas exclusivas');
-    partes.push('<strong>' + F.km(v('trilhosKm')) + '</strong> sobre trilhos (metrô, ' +
-                'VLT e trem urbano)');
-    if (v('viarioKm') > 0) partes.push('<strong>' + F.km(v('viarioKm')) + '</strong> de sistema viário');
-    if (v('cicloKm') > 0) partes.push('<strong>' + F.km(v('cicloKm')) + '</strong> de ciclovias');
-    var obras = [];
-    if (v('estacoes') > 0) obras.push('<strong>' + F.inteiro(v('estacoes')) + '</strong> estações');
-    if (v('terminais') > 0) obras.push('<strong>' + F.inteiro(v('terminais')) + '</strong> terminais');
-    if (v('abrigos') > 0) obras.push('<strong>' + F.inteiro(v('abrigos')) + '</strong> abrigos e paradas');
-    if (v('oae') > 0) obras.push('<strong>' + F.inteiro(v('oae')) + '</strong> obras de arte especiais');
-    if (v('passarelas') > 0) obras.push('<strong>' + F.inteiro(v('passarelas')) + '</strong> passarelas');
-    if (v('veiculos') > 0) obras.push('<strong>' + F.inteiro(v('veiculos')) + '</strong> veículos');
-    var texto = 'O conjunto ' + rotuloValor(filtros).toLowerCase() + ' entrega, em ' +
-      F.inteiro(e.empreendimentos) + ' empreendimentos, ' + partes.join(', ') +
-      (obras.length ? ', além de ' + obras.join(', ') : '') + '.';
-    var m = resultado.migrados;
-    if (m && m.propostas > 0) {
-      texto += ' Nos ' + F.inteiro(m.propostas) + ' registros Migrado Novo PAC, ' +
-        'as quantidades são do empreendimento inteiro e o valor exibido é só a ' +
-        'parcela migrada (' + F.moedaCurta(m.parcela) + ' de ' +
-        F.moedaCurta(m.original) + ' de apoio federal original).';
-    }
-    return texto;
-  }
-
   function renderizarResumo(resultado, filtros) {
     var alvo = document.getElementById('resumoNumeros');
     if (!alvo) return;
 
-    var trilhos = resultado.modos.filter(function (m) {
-      return ['Metrô', 'VLTs', 'Trens'].indexOf(m.chave) >= 0;
-    });
-    var kmTrilhos = Util.soma(trilhos, function (m) { return m.km; });
     var lider = resultado.modos.length ? resultado.modos[0] : null;
     var regiaoLider = Util.ordenarPor(resultado.regioes,
       function (r) { return r.valor; }, true)[0];
+    var ef = resultado.execucaoFinanceira;
+    var c = resultado.componentes;
+    var comps = c ? Util.ordenarPor(c.itens.filter(function (i) { return i.propostas > 0; }),
+      function (i) { return i.propostas; }, true).slice(0, 3) : [];
+    var porte = filtros.cenario === 'Consolidado' ? 'todos os portes' : 'porte ' + filtros.cenario;
 
     var partes = [
-      'No recorte atual (' + filtros.cenario.toLowerCase() + '), o painel ' +
-      'acompanha <strong>' + F.inteiro(resultado.totaisSelecionado.propostas) +
-      ' propostas selecionadas</strong>, somando <strong>' +
-      F.moedaCurta(resultado.totaisSelecionado.valor) + '</strong>. Dessas, <strong>' +
-      F.inteiro(resultado.totaisContratado.propostas) + '</strong> já foram contratadas, ' +
-      'com <strong>' + F.moedaCurta(resultado.totaisContratado.valor) +
-      '</strong> em contratos assinados — ' +
+      'No recorte atual (' + porte + '), o painel acompanha <strong>' +
+      F.inteiro(resultado.totaisSelecionado.propostas) + ' propostas selecionadas</strong>, ' +
+      'somando <strong>' + F.moedaCurta(resultado.totaisSelecionado.valor) + '</strong> de apoio. ' +
+      'Dessas, <strong>' + F.inteiro(resultado.totaisContratado.propostas) + '</strong> já foram ' +
+      'contratadas, com <strong>' + F.moedaCurta(resultado.totaisContratado.valor) +
+      '</strong> em contratos assinados (' +
       F.razao(resultado.totaisContratado.valor, resultado.totaisSelecionado.valor, 1) +
-      ' do valor selecionado.',
+      ' do valor selecionado), dos quais <strong>' + F.moedaCurta(ef.desembolsado) +
+      '</strong> já foram desembolsados (' + F.razao(ef.desembolsado, ef.contratado, 1) + ').',
 
-      textoEntregas(resultado, filtros, kmTrilhos) +
-      (lider ? ' A tipologia de maior investimento é <strong>' + Util.escapar(lider.chave) +
-        '</strong>, com ' + F.percentual(lider.participacao, 1) + ' do total.' : ''),
+      (lider ? 'A tipologia de maior investimento ' + rotuloValor(filtros).toLowerCase() +
+        ' é <strong>' + Util.escapar(lider.chave) + '</strong>, com ' +
+        F.percentual(lider.participacao, 1) + ' do total.' : '') +
+      (comps.length ? ' Entre os componentes citados nos escopos, os mais frequentes são ' +
+        comps.map(function (i) {
+          return '<strong>' + Util.escapar(i.rotulo.toLowerCase()) + '</strong> (' +
+                 F.inteiro(i.propostas) + ')';
+        }).join(', ') + '.' : ''),
 
-      'A distribuição alcança <strong>' + F.inteiro(resultado.totais.municipios) +
+      'A carteira alcança <strong>' + F.inteiro(resultado.totais.municipios) +
       ' municípios</strong> em <strong>' + F.inteiro(resultado.totais.ufs) +
       ' unidades da federação</strong>' +
       (regiaoLider ? ', com concentração na região <strong>' + regiaoLider.chave +
@@ -819,7 +739,8 @@
   // de "o que é uma proposta" no painel inteiro.
   PG.Painel = {
     agregarPropostasSelecao: agregarPropostasSelecao,
-    textoEntregasDaProposta: textoEntregasDaProposta
+    textoComponentesDaProposta: textoComponentesDaProposta,
+    textoEntregasDaProposta: function () { return null; }
   };
 
 

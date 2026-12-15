@@ -1,0 +1,3 @@
+dados/*.xlsx
+__pycache__/
+*.pyc

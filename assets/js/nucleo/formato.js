@@ -162,7 +162,19 @@ window.PG = window.PG || {};
     'Sistema viário e OAE':        '--modo-oae',
     'Mobilidade ativa':            '--modo-ciclovias',
     'Terminais e sistemas':        '--modo-terminais',
-    'Estudos e projetos':          '--modo-planos'
+    'Estudos e projetos':          '--modo-planos',
+    // Tipologias do Avançar Cidades (aba Classificação da planilha)
+    'Qualificação viária':                      '--modo-metro',
+    'Sistema viário estrutural':                '--modo-oae',
+    'Qualificação viária e mobilidade ativa':   '--modo-ciclovias',
+    'Qualificação viária com estudos e planos': '--modo-trens',
+    'Transporte público coletivo':              '--modo-brt',
+    'Estudos, projetos e planos':               '--modo-planos',
+    // Faixas de investimento (porte pelo apoio)
+    'Até R$ 10 mi':        '--modo-vlt',
+    'R$ 10 a 30 mi':       '--modo-corredor',
+    'R$ 30 a 100 mi':      '--modo-brt',
+    'Acima de R$ 100 mi':  '--modo-trens'
   };
 
   var CORES_ETAPA = {
@@ -170,7 +182,8 @@ window.PG = window.PG || {};
     contratado:   '--etapa-contratada',
     aContratar:   '--etapa-preparacao',
     desistencia:  '--etapa-desistencia',
-    execucao:     '--etapa-execucao'
+    execucao:     '--etapa-execucao',
+    desembolso:   '--etapa-execucao'
   };
 
   var Paleta = {

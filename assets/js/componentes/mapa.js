@@ -157,10 +157,9 @@ window.PG = window.PG || {};
       ['Propostas', F.inteiro(dado.propostas)],
       ['Participação', F.percentual(dado.participacao, 1)]
     ];
-    if (dado.km > 0) linhas.push(['Extensão', F.km(dado.km)]);
     if (dado.unidades > 0) linhas.push(['Unidades', F.inteiro(dado.unidades) + ' un.']);
 
-    // Principais modos da UF — dá leitura qualitativa ao número.
+    // Principais tipologias da UF — dá leitura qualitativa ao número.
     var modos = Util.agrupar(
       resultado.universo.filter(function (r) { return r.uf === sigla; }),
       function (r) { return r.modo || 'Não classificado'; },
@@ -173,7 +172,7 @@ window.PG = window.PG || {};
       titulo: sigla + ' — ' + nome,
       linhas: linhas,
       nota: modos.length
-        ? 'Principais modos: ' + modos.map(function (m) { return m.chave; }).join(', ') + '.'
+        ? 'Principais tipologias: ' + modos.map(function (m) { return m.chave; }).join(', ') + '.'
         : undefined
     };
   }

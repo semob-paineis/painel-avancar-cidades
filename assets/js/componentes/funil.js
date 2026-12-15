@@ -1,7 +1,7 @@
 /* ============================================================================
    COMPONENTE / FUNIL — progressão das propostas entre etapas
    ----------------------------------------------------------------------------
-   Etapas: Selecionadas -> Contratadas -> Em execução
+   Etapas: Selecionadas -> Contratadas -> Desembolsado
 
    Proporcionalidade (implementada desde a v1):
      largura da barra = valor da etapa / valor da maior etapa
@@ -183,9 +183,9 @@ window.PG = window.PG || {};
         F.percentual(etapa.conversao, 1)]);
     }
     // Conversão acumulada tem as selecionadas como marco zero, medida em valor.
-    if (indice > 1 && etapas[1].valor) {
-      linhas.push(['Sobre as selecionadas',
-        F.razao(etapa.valor, etapas[1].valor, 1)]);
+    if (indice > 1 && etapas[0].valor) {
+      linhas.push(['Sobre o valor selecionado',
+        F.razao(etapa.valor, etapas[0].valor, 1)]);
     }
 
     var nota;
@@ -197,7 +197,8 @@ window.PG = window.PG || {};
     } else if (etapa.chave === 'contratado') {
       nota = 'Inclui contratação parcial, em licitação e concluída.';
     } else {
-      nota = 'Contratos com execução física iniciada, conforme a situação registrada na base.';
+      nota = 'Soma do valor liberado/desembolsado pelos agentes financeiros. ' +
+             '"Propostas" são os contratos com algum desembolso registrado.';
     }
 
     return { titulo: etapa.nome, linhas: linhas, nota: nota };

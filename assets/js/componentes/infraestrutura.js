@@ -1,28 +1,18 @@
 /* ============================================================================
-   COMPONENTE / INFRAESTRUTURA — o que o investimento entrega, por modo
+   COMPONENTE / O QUE O INVESTIMENTO ENTREGA — Avançar Cidades
    ----------------------------------------------------------------------------
-   Este é o componente que responde à pergunta central do painel: quanto de
-   metrô, VLT, trem, BRT e corredor cada real contratado produz.
+   O programa não tem quantitativos registrados na base; por decisão da SEMOB
+   (15/12/2026) a entrega é medida pelo VALOR, em três leituras alternáveis:
 
-   Cada linha traz o modo, uma barra proporcional, a métrica escolhida e o
-   investimento. A métrica é alternável:
-       km        extensão de via
-       unidades  material rodante, terminais, abrigos, sistemas
-       valor     investimento
+       valor        Por tipologia — classificação exclusiva, soma 100%.
+                    Clicar numa linha filtra o painel pela tipologia.
+       faixa        Por porte — faixa de investimento pelo apoio.
+                    Clicar numa linha filtra o painel pelo porte.
+       componentes  Por componente — escopos citados (pavimentação, drenagem,
+                    calçadas...). NÃO aditivo: uma proposta conta em todos os
+                    componentes que cita. Clicar abre a lista das propostas.
 
-   Clicar em uma linha aplica o filtro global de modo — o painel inteiro passa
-   a mostrar apenas aquele modo. Clicar de novo desfaz.
-
-   Aba "Todas as entregas" (padrão): em vez de agrupar por modo, lista TUDO o
-   que os empreendimentos entregam — corredores, trilhos, sistema viário,
-   ciclovias, estações, terminais, abrigos, OAE, passarelas, veículos, ITS,
-   CCO, pátios, projetos —, a partir da aba "Indicadores de Obra" da planilha
-   (ver agregarEntregas em dados.js). Cada empreendimento entra uma vez só.
-
-   Ícones (seção 1.1): cada modo ganha um ícone SVG embutido — sem fonte de
-   ícones externa, para manter o painel funcionando sem internet. O ícone
-   herda a cor do modo via currentColor, então nunca fica dessincronizado da
-   cor da barra: uma única fonte de verdade (Paleta.modo).
+   Ícones: SVG embutidos (sem fonte externa), na cor da linha via currentColor.
    ========================================================================== */
 
 window.PG = window.PG || {};
@@ -33,24 +23,6 @@ window.PG = window.PG || {};
   var F = PG.Formato, Util = PG.Util, Paleta = PG.Paleta, Dica = PG.Dica;
 
   var METRICAS = {
-    entregas: {
-      rotulo: 'Entregas',
-      obter: function (linha) { return linha.valor; },
-      formatar: function (v) { return F.numeroCurto(v); },
-      sufixo: ''
-    },
-    km: {
-      rotulo: 'Extensão',
-      obter: function (linha) { return linha.km; },
-      formatar: function (v) { return F.decimal(v, 1); },
-      sufixo: 'km'
-    },
-    unidades: {
-      rotulo: 'Unidades',
-      obter: function (linha) { return linha.unidades; },
-      formatar: function (v) { return F.inteiro(v); },
-      sufixo: 'un.'
-    },
     valor: {
       rotulo: 'Investimento',
       obter: function (linha) { return linha.valor; },
@@ -164,6 +136,18 @@ window.PG = window.PG || {};
 
   // Ordem importa: o primeiro teste que bater na string normalizada vence.
   var TESTES = [
+    // Avançar Cidades (tipologias e componentes) — mais específicos primeiro.
+    ['estudos e planos', ICONES.plano],
+    ['estudos, projetos', ICONES.estudo],
+    ['mobilidade ativa', ICONES.ciclovia],
+    ['transporte publico', ICONES.brt],
+    ['estrutura', ICONES.oae],
+    ['qualificacao viaria', ICONES.corredor],
+    ['paviment', ICONES.corredor],
+    ['drenagem', ICONES.sistema],
+    ['sinaliza', ICONES.sistema],
+    ['ilumina', ICONES.sistema],
+    ['calcada', ICONES.ciclovia],
     ['metro', ICONES.metro],
     ['aeromovel', ICONES.aeromovel],
     ['ciclovia', ICONES.ciclovia],
@@ -200,292 +184,37 @@ window.PG = window.PG || {};
 
 
   /* ======================================================================
-     1.2 ABA "TODAS AS ENTREGAS"
+     2. RENDERIZAÇÃO
      ====================================================================== */
 
-  // Ícone de cada entrega (reaproveita os SVG de modo, já embutidos).
-  var ICONE_ENTREGA = {
-    corredorKm: ICONES.corredor,  trilhosKm: ICONES.trilho,
-    viarioKm: ICONES.corredor,    cicloKm: ICONES.ciclovia,
-    estacoes: ICONES.trilho,      terminais: ICONES.terminal,
-    abrigos: ICONES.terminal,     oae: ICONES.oae,
-    passarelas: ICONES.oae,       veiculos: ICONES.brt,
-    its: ICONES.sistema,          cco: ICONES.sistema,
-    patios: ICONES.sistema,       projetos: ICONES.estudo,
-    extProjetadaKm: ICONES.estudo
-  };
-
-  function formatarEntrega(item, valor) {
-    return item.unidade === 'km' ? F.decimal(valor, 1) : F.inteiro(valor);
-  }
-
-  var UNIDADE_DA_ABA = { km: 'km', unidades: 'un.' };
-
-  function renderizarEntregas(container, resultado, filtros) {
-    var e = resultado.entregas;
-    // Abas Extensão/Unidades usam o mesmo levantamento por empreendimento
-    // da aba "Todas as entregas", apenas filtrando a unidade de medida.
-    var unidadeAba = UNIDADE_DA_ABA[filtros.metricaInfra] || null;
-    if (e && unidadeAba) {
-      e = { itens: e.itens.filter(function (i) { return i.unidade === unidadeAba; }),
-            porChave: e.porChave, empreendimentos: e.empreendimentos };
-    }
-    var temDados = e && e.itens.some(function (i) { return i.valor > 0; });
-
-    if (!temDados) {
-      container.appendChild(Util.el('div', {
-        'class': 'sem-resultado',
-        html: '<strong>Nenhuma entrega registrada</strong>' +
-              'Ajuste os filtros ou escolha outra aba.'
-      }));
-      return;
-    }
-
-    container.appendChild(Util.el('div', { 'class': 'infra__cabecalho' }, [
-      Util.el('span', { texto: 'Entrega' }),
-      Util.el('span', { texto: 'Distribuição' }),
-      Util.el('span', { texto: unidadeAba === 'km' ? 'Extensão' : unidadeAba === 'un.' ? 'Unidades' : 'Total' })
-    ]));
-
-    // Agrupa mantendo a ordem do dicionário (gerar_dados.py).
-    var grupos = [], porGrupo = {};
-    e.itens.forEach(function (item) {
-      if (item.valor <= 0) return;
-      if (!porGrupo[item.grupo]) {
-        porGrupo[item.grupo] = { nome: item.grupo, itens: [] };
-        grupos.push(porGrupo[item.grupo]);
-      }
-      porGrupo[item.grupo].itens.push(item);
-    });
-
-    grupos.forEach(function (grupo, g) {
-      container.appendChild(Util.el('div', {
-        'class': 'infra__grupo', texto: grupo.nome
-      }));
-      var cor = Paleta.sequencia(g);
-      // km e unidades não se comparam: a barra é proporcional ao maior da
-      // mesma unidade dentro do grupo.
-      var maiores = {};
-      grupo.itens.forEach(function (i) {
-        maiores[i.unidade] = Math.max(maiores[i.unidade] || 0, i.valor);
-      });
-      grupo.itens.forEach(function (item) {
-        container.appendChild(desenharLinhaEntrega(
-          item, maiores[item.unidade] || 1, cor, resultado, filtros, container));
-      });
-    });
-
-    requestAnimationFrame(function () {
-      Array.prototype.forEach.call(
-        container.querySelectorAll('.infra__barra'),
-        function (b) { b.style.width = b.dataset.largura; }
-      );
-    });
-  }
-
-  function desenharLinhaEntrega(item, maior, cor, resultado, filtros, container) {
-    var largura = Math.max(1.5, (item.valor / maior) * 100);
-    var el = Util.el('div', {
-      'class': 'infra__linha infra__linha--abrivel', tabindex: '0',
-      role: 'button', 'aria-expanded': 'false',
-      title: 'Clique para ver os empreendimentos que compõem este número'
-    }, [
-      Util.el('div', { 'class': 'infra__modo' }, [
-        Util.el('span', {
-          'class': 'infra__icone', estilo: { color: cor },
-          html: ICONE_ENTREGA[item.chave] || ICONE_PADRAO, 'aria-hidden': 'true'
-        }),
-        Util.el('span', { 'class': 'infra__nome', texto: item.rotulo, title: item.rotulo })
-      ]),
-      Util.el('div', { 'class': 'infra__trilho' }, [
-        Util.el('div', {
-          'class': 'infra__barra', 'data-largura': largura.toFixed(1) + '%',
-          estilo: { background: cor }
-        })
-      ]),
-      Util.el('div', { 'class': 'infra__metrica' }, [
-        document.createTextNode(formatarEntrega(item, item.valor)),
-        Util.el('span', { texto: ' ' + item.unidade }),
-        Util.el('span', { 'class': 'infra__seta', texto: '▸', 'aria-hidden': 'true' })
-      ])
-    ]);
-
-    // Rastreabilidade: a linha abre a lista dos empreendimentos que formam
-    // o número, com a proposta de cada um — a mesma chave do Radar.
-    function alternarDetalhe() {
-      var aberto = el.getAttribute('aria-expanded') === 'true';
-      var seguinte = el.nextSibling;
-      if (seguinte && seguinte.classList &&
-          seguinte.classList.contains('infra__detalhe')) {
-        container.removeChild(seguinte);
-      }
-      el.setAttribute('aria-expanded', aberto ? 'false' : 'true');
-      el.classList.toggle('esta-aberto', !aberto);
-      if (!aberto) {
-        container.insertBefore(
-          montarDetalheEntrega(item, resultado, cor), el.nextSibling);
-      }
-    }
-    el.addEventListener('click', alternarDetalhe);
-    el.addEventListener('keydown', function (ev) {
-      if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); alternarDetalhe(); }
-    });
-
-    Dica.ligar(el, function () { return montarDicaEntrega(item, resultado, filtros); });
-    return el;
-  }
-
-
-  /** Como identificar a proposta fora do painel: o número da proposta
-   *  quando existe, senão o ID Governa — e, em último caso, a própria linha
-   *  da BASEDEDADOS, que a coluna ao lado sempre traz. */
+  /** Como identificar a proposta fora do painel. */
   function identificacao(r) {
     if (r.proposta && r.proposta !== 's/n') return r.proposta;
-    if (r.idGoverna) return 'ID Governa ' + r.idGoverna;
     return 'sem nº';
   }
-
-  /** Lista dos empreendimentos que compõem uma entrega — um por linha, com
-   *  a proposta, para conferir o número contra a planilha e contra o Radar. */
-  function montarDetalheEntrega(item, resultado, cor) {
-    var registros = resultado.universo.filter(function (r) {
-      return r.entregas && (r.entregas[item.chave] || 0) > 0;
-    });
-    registros = Util.ordenarPor(registros, function (r) {
-      return r.entregas[item.chave];
-    }, true);
-
-    var caixa = Util.el('div', { 'class': 'infra__detalhe' });
-    caixa.appendChild(Util.el('div', {
-      'class': 'infra__detalhe__titulo',
-      html: '<strong>' + Util.escapar(item.rotulo) + '</strong> — ' +
-            formatarEntrega(item, item.valor) + ' ' + item.unidade + ' em ' +
-            F.inteiro(registros.length) + ' empreendimento' +
-            (registros.length === 1 ? '' : 's')
-    }));
-
-    var tabela = Util.el('table', { 'class': 'tabela tabela--compacta' });
-    tabela.appendChild(Util.el('thead', {}, [
-      Util.el('tr', {}, [
-        Util.el('th', { texto: 'Empreendimento' }),
-        Util.el('th', { texto: 'UF / Município' }),
-        Util.el('th', { texto: 'Proposta' }),
-        Util.el('th', { 'class': 'n', texto: 'Linha na base' }),
-        Util.el('th', { texto: 'Situação' }),
-        Util.el('th', { 'class': 'n', texto: item.unidade === 'km' ? 'Extensão' : 'Unidades' })
-      ])
-    ]));
-    tabela.appendChild(Util.el('tbody', {}, registros.map(function (r) {
-      return Util.el('tr', {}, [
-        Util.el('td', {}, [Util.el('span', {
-          'class': 'celula-longa', texto: r.empreendimento || '—',
-          title: r.empreendimento || '' })]),
-        Util.el('td', { texto: (r.uf || '—') + ' · ' + (r.municipio || '—') }),
-        Util.el('td', { texto: identificacao(r) }),
-        Util.el('td', { 'class': 'n', texto: String(r.id) }),
-        Util.el('td', { texto: r.situacao || '—' }),
-        Util.el('td', { 'class': 'n',
-          texto: formatarEntrega(item, r.entregas[item.chave]) + ' ' + item.unidade })
-      ]);
-    })));
-    tabela.appendChild(Util.el('tfoot', {}, [
-      Util.el('tr', {}, [
-        Util.el('td', { colspan: '5', texto: 'Total' }),
-        Util.el('td', { 'class': 'n',
-          texto: formatarEntrega(item, item.valor) + ' ' + item.unidade })
-      ])
-    ]));
-    // A tabela tem células que não quebram: a rolagem horizontal fica dentro
-    // deste envoltório, como nas demais tabelas do painel, em vez de empurrar
-    // a página inteira em telas estreitas.
-    caixa.appendChild(Util.el('div', { 'class': 'tabela-envolucro' }, [tabela]));
-    caixa.appendChild(Util.el('p', {
-      'class': 'infra__detalhe__nota',
-      texto: 'Quantidades do levantamento por empreendimento (aba "Indicadores ' +
-             'de Obra" da planilha). Cada empreendimento aparece uma única vez, ' +
-             'na proposta que o representa. "Linha na base" é a linha da ' +
-             'BASEDEDADOS, a mesma referência usada na aba de indicadores.' +
-             (item.unidade === 'km'
-               ? ' As extensões aparecem arredondadas em uma casa decimal; por isso a ' +
-                 'soma das linhas pode diferir do total em alguns décimos.'
-               : '')
-    }));
-    caixa.style.borderLeftColor = cor;
-    return caixa;
-  }
-
-  function montarDicaEntrega(item, resultado, filtros) {
-    var linhas = [
-      ['Total', formatarEntrega(item, item.valor) + ' ' + item.unidade],
-      ['Empreendimentos', F.inteiro(item.empreendimentos) + ' de ' +
-                          F.inteiro(resultado.entregas.empreendimentos)]
-    ];
-    if (item.componentes) {
-      item.componentes.forEach(function (c) {
-        linhas.push([c.rotulo, F.inteiro(c.valor) + ' un.']);
-      });
-    }
-    if (item.empreendimentosMigrados > 0) {
-      linhas.push(['Em empreendimentos Migrados',
-        formatarEntrega(item, item.valorMigrado) + ' ' + item.unidade +
-        ' (' + F.inteiro(item.empreendimentosMigrados) + ')']);
-    }
-    var nota = {
-      oae: 'Viadutos + pontes + túneis, trincheiras, elevados e outras OAE. ' +
-           'Passarelas são contadas à parte.',
-      viarioKm: 'Melhorias no sistema viário e acessos, sem exclusividade de ' +
-                'um modo (BRT, VLT ou metrô).',
-      cicloKm: 'Ciclovias e ciclofaixas implantadas junto aos empreendimentos.',
-      extProjetadaKm: 'Extensão prevista em estudos e projetos — ainda não é obra.',
-      projetos: 'Estudos e projetos contratados — ainda não são obra.'
-    }[item.chave] || 'Soma dos empreendimentos do recorte atual.';
-    if (item.empreendimentosMigrados > 0) {
-      nota += ' Nos empreendimentos Migrados Novo PAC, a quantidade refere-se ' +
-              'ao empreendimento inteiro, não só à parcela migrada.';
-    }
-    return { titulo: item.rotulo, linhas: linhas, nota: nota };
-  }
-
-  /* --- Notas do rodapé do componente ------------------------------------- */
 
   function atualizarNotas(resultado, filtros) {
     var nota = document.getElementById('infraNota');
     var aviso = document.getElementById('infraAvisoMigrado');
-    var e = resultado.entregas;
-
-    if (nota) {
-      if (filtros.metricaInfra !== 'valor') {
-        var n = e ? e.empreendimentos : 0;
-        nota.textContent = 'Cada empreendimento é contado uma única vez. ' +
-          'Quilômetros e unidades não se somam entre si. Obras de arte ' +
-          'especiais (OAE) reúnem viadutos, pontes e túneis/trincheiras/' +
-          'elevados; passarelas aparecem separadas. Fonte: levantamento ' +
-          'por empreendimento (' + F.inteiro(n) + ' no recorte).';
-      } else {
-        nota.textContent = 'Clique em uma tipologia para filtrar todo o painel por ' +
-          'ela. Cada empreendimento pertence a uma única tipologia, definida ' +
-          'pela sua natureza geral; por isso os valores somam o total sem ' +
-          'repetição. O investimento não é repartido entre as entregas — ' +
-          'para quilômetros e unidades, veja as abas Extensão e Unidades.';
-      }
-    }
-
-    if (aviso) {
-      var m = resultado.migrados;
-      if (m && m.propostas > 0) {
-        aviso.classList.remove('oculto');
-        aviso.innerHTML = '<strong>Migrado Novo PAC.</strong> ' +
-          F.inteiro(m.propostas) + ' registro(s) deste recorte migraram de ' +
-          'programas anteriores: as quantidades acima referem-se ao ' +
-          'empreendimento inteiro, mas o investimento exibido é só a parcela ' +
-          'migrada ao Novo PAC (' + F.moedaCurta(m.parcela) + ' de ' +
-          F.moedaCurta(m.original) + ' de apoio federal original, ' +
-          F.percentual(m.percentual, 1) + '). O custo por km usa o apoio ' +
-          'federal original.';
-      } else {
-        aviso.classList.add('oculto');
-        aviso.innerHTML = '';
-      }
+    if (aviso) { aviso.classList.add('oculto'); aviso.innerHTML = ''; }
+    if (!nota) return;
+    if (filtros.metricaInfra === 'componentes') {
+      var c = resultado.componentes;
+      nota.textContent = 'Componentes citados no nome ou na descrição de cada proposta. ' +
+        'Uma proposta conta em todos os componentes que cita, por isso as linhas não ' +
+        'se somam. ' + (c && c.semDetalhe.propostas
+          ? F.inteiro(c.semDetalhe.propostas) + ' proposta(s) do recorte (' +
+            F.moedaCurta(c.semDetalhe.valor) + ') não detalham o escopo no nome — ' +
+            'em geral, as descritas apenas como "Qualificação Viária".'
+          : '');
+    } else if (filtros.metricaInfra === 'faixa') {
+      nota.textContent = 'Porte das propostas pelo valor do apoio. Clique em uma faixa ' +
+        'para filtrar todo o painel por ela (o mesmo que o seletor "Porte" do topo).';
+    } else {
+      nota.textContent = 'Clique em uma tipologia para filtrar todo o painel por ela. ' +
+        'Cada proposta pertence a uma única tipologia e entra com o valor integral, ' +
+        'por isso os valores somam o total sem repetição. Classificação feita a ' +
+        'partir do escopo de cada proposta, sujeita a validação da SEMOB.';
     }
   }
 
@@ -496,144 +225,232 @@ window.PG = window.PG || {};
       container.innerHTML = '';
       atualizarNotas(resultado, filtros);
 
-      if (filtros.metricaInfra !== 'valor') {
-        renderizarEntregas(container, resultado, filtros);
+      if (filtros.metricaInfra === 'componentes') {
+        renderizarComponentes(container, resultado, filtros);
         return;
       }
-
-      var metrica = METRICAS[filtros.metricaInfra] || METRICAS.km;
-
-      // Só entram modos com valor na métrica escolhida — evita lista com zeros.
-      var linhas = resultado.modos.filter(function (l) {
-        return metrica.obter(l) > 0;
-      });
-      linhas = Util.ordenarPor(linhas, metrica.obter, true);
+      var porFaixa = filtros.metricaInfra === 'faixa';
+      var metrica = METRICAS.valor;
+      var linhas = (porFaixa ? resultado.faixas : resultado.modos)
+        .filter(function (l) { return l.valor > 0; });
+      if (!porFaixa) linhas = Util.ordenarPor(linhas, metrica.obter, true);
 
       if (!linhas.length) {
         container.appendChild(Util.el('div', {
           'class': 'sem-resultado',
-          html: '<strong>Nenhuma tipologia com ' + metrica.rotulo.toLowerCase() +
-                ' registrada</strong>Ajuste os filtros ou troque a métrica.'
+          html: '<strong>Nenhum investimento registrado</strong>Ajuste os filtros.'
         }));
         return;
       }
+      var maior = Math.max.apply(null, linhas.map(metrica.obter)) || 1;
 
-      var maior = metrica.obter(linhas[0]) || 1;
-
-      // Só a métrica escolhida na aba (Extensão | Unidades | Investimento) —
-      // sem uma coluna "Investimento" fixa ao lado, que duplicava a
-      // informação sempre que a aba escolhida já era "Investimento".
       container.appendChild(Util.el('div', { 'class': 'infra__cabecalho' }, [
-        Util.el('span', { texto: 'Tipologia' }),
+        Util.el('span', { texto: porFaixa ? 'Faixa de investimento' : 'Tipologia' }),
         Util.el('span', { texto: 'Distribuição' }),
-        Util.el('span', { texto: metrica.rotulo })
+        Util.el('span', { texto: 'Investimento' })
       ]));
-
       linhas.forEach(function (linha) {
-        container.appendChild(
-          desenharLinha(linha, maior, metrica, resultado, filtros)
-        );
+        container.appendChild(desenharLinha(linha, maior, metrica, resultado, filtros,
+          porFaixa ? 'cenario' : 'modo', porFaixa ? 'Consolidado' : 'todos'));
       });
-
-      requestAnimationFrame(function () {
-        Array.prototype.forEach.call(
-          container.querySelectorAll('.infra__barra'),
-          function (b) { b.style.width = b.dataset.largura; }
-        );
-      });
+      animarBarras(container);
     },
 
     metricas: METRICAS,
-
-    // Exposto para permitir testes/uso pontual em outros componentes.
     iconeDoModo: iconeDoModo
   };
 
+  function animarBarras(container) {
+    requestAnimationFrame(function () {
+      Array.prototype.forEach.call(container.querySelectorAll('.infra__barra'),
+        function (b) { b.style.width = b.dataset.largura; });
+    });
+  }
 
-  function desenharLinha(linha, maior, metrica, resultado, filtros) {
+  function desenharLinha(linha, maior, metrica, resultado, filtros, chaveFiltro, valorTodos) {
     var cor = Paleta.modo(linha.chave);
     var largura = Math.max(1.5, (metrica.obter(linha) / maior) * 100);
-    var ativo = filtros.modo === linha.chave;
+    var ativo = filtros[chaveFiltro] === linha.chave;
 
     var el = Util.el('div', {
       'class': 'infra__linha' + (ativo ? ' esta-ativo' : ''),
-      role: 'button',
+      role: 'button', tabindex: '0',
       'aria-pressed': ativo ? 'true' : 'false',
       title: 'Filtrar o painel por ' + linha.chave
     }, [
       Util.el('div', { 'class': 'infra__modo' }, [
-        Util.el('span', {
-          'class': 'infra__icone',
-          estilo: { color: cor },
-          html: iconeDoModo(linha.chave),
-          'aria-hidden': 'true'
-        }),
-        Util.el('span', { 'class': 'infra__nome', texto: linha.chave })
+        Util.el('span', { 'class': 'infra__icone', estilo: { color: cor },
+                          html: iconeDoModo(linha.chave), 'aria-hidden': 'true' }),
+        Util.el('span', { 'class': 'infra__nome', texto: linha.chave, title: linha.chave })
       ]),
       Util.el('div', { 'class': 'infra__trilho' }, [
-        Util.el('div', {
-          'class': 'infra__barra',
-          'data-largura': largura.toFixed(1) + '%',
-          estilo: { background: cor }
-        })
+        Util.el('div', { 'class': 'infra__barra', 'data-largura': largura.toFixed(1) + '%',
+                         estilo: { background: cor } })
       ]),
       Util.el('div', { 'class': 'infra__metrica' }, [
         document.createTextNode(metrica.formatar(metrica.obter(linha))),
-        metrica.sufixo ? Util.el('span', { texto: ' ' + metrica.sufixo }) : null
+        Util.el('span', { texto: ' · ' + F.percentual(linha.participacao, 1) })
       ])
     ]);
 
-    // Filtro cruzado: a linha funciona como controle do filtro global de modo.
     function alternar() {
-      PG.Estado.definir('modo', ativo ? 'todos' : linha.chave);
+      PG.Estado.definir(chaveFiltro, ativo ? valorTodos : linha.chave);
     }
     el.addEventListener('click', alternar);
     el.addEventListener('keydown', function (e) {
       if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); alternar(); }
     });
-
-    Dica.ligar(el, function () { return montarDica(linha, resultado, filtros); });
+    Dica.ligar(el, function () { return montarDica(linha, resultado, filtros, chaveFiltro); });
     return el;
   }
 
-
-  function montarDica(linha, resultado, filtros) {
+  function montarDica(linha, resultado, filtros, chaveFiltro) {
     var visao = filtros.visao === 'selecionado' ? 'selecionado' : 'contratado';
-
     var linhas = [
       ['Propostas', F.inteiro(linha.propostas)],
+      ['Municípios', F.inteiro(linha.municipios)],
       ['Investimento ' + visao, F.moeda(linha.valor)],
-      ['Participação', F.percentual(linha.participacao, 1)]
+      ['Participação', F.percentual(linha.participacao, 1)],
+      ['Desembolsado', F.moedaCurta(linha.desembolsado)]
     ];
-    if (linha.km > 0) linhas.push(['Extensão', F.km(linha.km)]);
-    if (linha.unidades > 0) linhas.push(['Unidades', F.inteiro(linha.unidades) + ' un.']);
-    if (linha.km > 0 && linha.valorCusto > 0) {
-      linhas.push(['Custo por km', F.moedaCurta(linha.valorCusto / linha.km)]);
-    }
-    if (linha.migrados > 0) {
-      linhas.push(['Migrado Novo PAC', F.inteiro(linha.migrados) + ' registro(s)']);
-    }
-
-    // Onde esse modo está concentrado — contexto útil na conversa com o gestor.
+    var campo = chaveFiltro === 'cenario' ? 'faixa' : 'tipologia';
     var ufs = Util.agrupar(
-      resultado.universo.filter(function (r) { return (r.tipologia || r.modo) === linha.chave; }),
+      resultado.universo.filter(function (r) { return (r[campo] || r.modo) === linha.chave; }),
       function (r) { return r.uf; },
       function (acc, r) { acc.valor += PG.Regras.valorDe(r, filtros.visao); },
       function (c) { return { chave: c, valor: 0 }; }
     );
     ufs = Util.ordenarPor(ufs, function (u) { return u.valor; }, true).slice(0, 3);
-
-    var nota = ufs.length
-      ? 'Concentração: ' + ufs.map(function (u) {
-          return u.chave + ' ' + F.moedaCurta(u.valor);
-        }).join(' · ') + '. Clique para filtrar o painel por esta tipologia.'
-      : 'Clique para filtrar o painel por esta tipologia.';
-    if (linha.migrados > 0) {
-      nota += ' O custo por km usa o apoio federal original dos registros ' +
-              'Migrado Novo PAC, não só a parcela migrada.';
-    }
-
+    var alvo = chaveFiltro === 'cenario' ? 'esta faixa' : 'esta tipologia';
+    var nota = (ufs.length ? 'Concentração: ' + ufs.map(function (u) {
+      return u.chave + ' ' + F.moedaCurta(u.valor);
+    }).join(' · ') + '. ' : '') + 'Clique para filtrar o painel por ' + alvo + '.';
     return { titulo: linha.chave, linhas: linhas, nota: nota };
+  }
+
+  /* --- Por componente (não aditivo) --------------------------------------- */
+
+  function renderizarComponentes(container, resultado, filtros) {
+    var c = resultado.componentes;
+    var itens = c ? c.itens.filter(function (i) { return i.propostas > 0; }) : [];
+    if (!itens.length) {
+      container.appendChild(Util.el('div', {
+        'class': 'sem-resultado',
+        html: '<strong>Nenhum componente citado no recorte</strong>Ajuste os filtros.'
+      }));
+      return;
+    }
+    container.appendChild(Util.el('div', { 'class': 'infra__cabecalho' }, [
+      Util.el('span', { texto: 'Componente' }),
+      Util.el('span', { texto: 'Distribuição' }),
+      Util.el('span', { texto: 'Propostas · investimento' })
+    ]));
+    var grupos = [], porGrupo = {};
+    itens.forEach(function (i) {
+      if (!porGrupo[i.grupo]) { porGrupo[i.grupo] = { nome: i.grupo, itens: [] }; grupos.push(porGrupo[i.grupo]); }
+      porGrupo[i.grupo].itens.push(i);
+    });
+    var maior = Math.max.apply(null, itens.map(function (i) { return i.valor; })) || 1;
+    grupos.forEach(function (g, gi) {
+      container.appendChild(Util.el('div', { 'class': 'infra__grupo', texto: g.nome }));
+      var cor = Paleta.sequencia(gi);
+      g.itens.forEach(function (item) {
+        container.appendChild(desenharLinhaComponente(item, maior, cor, resultado, filtros, container));
+      });
+    });
+    animarBarras(container);
+  }
+
+  function desenharLinhaComponente(item, maior, cor, resultado, filtros, container) {
+    var largura = Math.max(1.5, (item.valor / maior) * 100);
+    var el = Util.el('div', {
+      'class': 'infra__linha infra__linha--abrivel', tabindex: '0',
+      role: 'button', 'aria-expanded': 'false',
+      title: 'Clique para ver as propostas que citam este componente'
+    }, [
+      Util.el('div', { 'class': 'infra__modo' }, [
+        Util.el('span', { 'class': 'infra__icone', estilo: { color: cor },
+                          html: iconeDoModo(item.rotulo), 'aria-hidden': 'true' }),
+        Util.el('span', { 'class': 'infra__nome', texto: item.rotulo, title: item.rotulo })
+      ]),
+      Util.el('div', { 'class': 'infra__trilho' }, [
+        Util.el('div', { 'class': 'infra__barra', 'data-largura': largura.toFixed(1) + '%',
+                         estilo: { background: cor } })
+      ]),
+      Util.el('div', { 'class': 'infra__metrica' }, [
+        document.createTextNode(F.inteiro(item.propostas)),
+        Util.el('span', { texto: ' · ' + F.numeroCurto(item.valor) }),
+        Util.el('span', { 'class': 'infra__seta', texto: '▸', 'aria-hidden': 'true' })
+      ])
+    ]);
+    function alternarDetalhe() {
+      var aberto = el.getAttribute('aria-expanded') === 'true';
+      var seguinte = el.nextSibling;
+      if (seguinte && seguinte.classList && seguinte.classList.contains('infra__detalhe')) {
+        container.removeChild(seguinte);
+      }
+      el.setAttribute('aria-expanded', aberto ? 'false' : 'true');
+      el.classList.toggle('esta-aberto', !aberto);
+      if (!aberto) container.insertBefore(montarDetalheComponente(item, filtros, cor), el.nextSibling);
+    }
+    el.addEventListener('click', alternarDetalhe);
+    el.addEventListener('keydown', function (ev) {
+      if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); alternarDetalhe(); }
+    });
+    Dica.ligar(el, function () {
+      return {
+        titulo: item.rotulo,
+        linhas: [
+          ['Propostas que citam', F.inteiro(item.propostas) + ' de ' + F.inteiro(resultado.componentes.propostas)],
+          ['Investimento dessas propostas', F.moeda(item.valor)],
+          ['Desembolsado', F.moedaCurta(item.desembolsado)]
+        ],
+        nota: 'Valor integral das propostas que citam o componente — o investimento ' +
+              'não é repartido entre componentes. Não somar as linhas.'
+      };
+    });
+    return el;
+  }
+
+  function montarDetalheComponente(item, filtros, cor) {
+    var regs = Util.ordenarPor(item.registros.slice(), function (r) {
+      return PG.Regras.valorDe(r, filtros.visao);
+    }, true);
+    var visao = filtros.visao === 'selecionado' ? 'Apoio' : 'Contratado';
+    var caixa = Util.el('div', { 'class': 'infra__detalhe' });
+    caixa.appendChild(Util.el('div', {
+      'class': 'infra__detalhe__titulo',
+      html: '<strong>' + Util.escapar(item.rotulo) + '</strong> — citado em ' +
+            F.inteiro(regs.length) + ' proposta' + (regs.length === 1 ? '' : 's')
+    }));
+    var tabela = Util.el('table', { 'class': 'tabela tabela--compacta' });
+    tabela.appendChild(Util.el('thead', {}, [Util.el('tr', {}, [
+      Util.el('th', { texto: 'Empreendimento' }),
+      Util.el('th', { texto: 'UF / Município' }),
+      Util.el('th', { texto: 'Proposta' }),
+      Util.el('th', { texto: 'Situação' }),
+      Util.el('th', { 'class': 'n', texto: visao })
+    ])]));
+    tabela.appendChild(Util.el('tbody', {}, regs.map(function (r) {
+      return Util.el('tr', {}, [
+        Util.el('td', {}, [Util.el('span', { 'class': 'celula-longa',
+          texto: r.empreendimento || '—', title: r.empreendimento || '' })]),
+        Util.el('td', { texto: (r.uf || '—') + ' · ' + (r.municipio || '—') }),
+        Util.el('td', { texto: identificacao(r) }),
+        Util.el('td', { texto: r.situacao || '—' }),
+        Util.el('td', { 'class': 'n', texto: F.moedaCurta(PG.Regras.valorDe(r, filtros.visao)) })
+      ]);
+    })));
+    tabela.appendChild(Util.el('tfoot', {}, [Util.el('tr', {}, [
+      Util.el('td', { colspan: '4', texto: 'Total' }),
+      Util.el('td', { 'class': 'n', texto: F.moedaCurta(item.valor) })
+    ])]));
+    caixa.appendChild(Util.el('div', { 'class': 'tabela-envolucro' }, [tabela]));
+    caixa.appendChild(Util.el('p', { 'class': 'infra__detalhe__nota',
+      texto: 'Componentes marcados na aba Classificação da planilha de referência, a ' +
+             'partir do nome/descrição do empreendimento.' }));
+    caixa.style.borderLeftColor = cor;
+    return caixa;
   }
 
   PG.Infraestrutura = Infraestrutura;

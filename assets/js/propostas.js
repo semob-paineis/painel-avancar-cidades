@@ -122,7 +122,6 @@
     var mapa = {
       'Contratados': 'selo--contratados',
       'A contratar': 'selo--acontratar',
-      'Migrado': 'selo--migrado',
       'Desistências': 'selo--desistencias'
     };
     return mapa[grupo] || 'selo--indefinido';
@@ -224,11 +223,6 @@
             'class': 'selo ' + classeSelo(proposta.grupo),
             texto: proposta.grupo || '—'
           }));
-          if (proposta.migrado) {
-            td.appendChild(Util.el('span', {
-              'class': 'selo selo--migrado', texto: 'Migrado'
-            }));
-          }
         } else if (col.chave === 'empreendimento') {
           td.appendChild(Util.el('span', {
             'class': 'celula-longa', texto: formatarCelula(proposta, col)
@@ -248,24 +242,22 @@
 
   function dicaProposta(p) {
     var linhas = [
-      ['Situação', p.situacao || '—'],
-      ['Modalidade', p.tipo || '—'],
+      ['Proposta', p.proposta || '—'],
+      ['Situação', (p.situacao || '—') + (p.situacaoExecucao ? ' · ' + p.situacaoExecucao : '')],
       ['Local', (p.municipio || '—') + ' / ' + (p.uf || '—')],
-      [p.migrado ? 'Apoio federal original' : 'Apoio', F.moeda(p.apoio)],
-      [p.migrado ? 'Parcela migrada ao Novo PAC' : 'Contratado',
-        p.valorContratado ? F.moeda(p.valorContratado) : (p.migrado ? F.moedaCurta(0) + ' (sem parcela contratada)' : 'não contratado')]
+      ['Tipologia', p.tipologia || '—'],
+      ['Porte (apoio)', p.faixa || '—'],
+      ['Apoio', F.moeda(p.apoio)],
+      ['Contratado', p.valorContratado ? F.moeda(p.valorContratado) : 'não contratado'],
+      ['Desembolsado', F.moeda(p.valorLiberado || 0)]
     ];
-    if (p.migrado) {
-      linhas.push(['Migrado / original',
-        p.pctMigrado == null ? '—' : F.razao(p.valorContratado, p.apoio, 1)]);
-    } else if (p.apoio && p.valorContratado) {
+    if (p.apoio && p.valorContratado) {
       linhas.push(['Contratado / apoio', F.razao(p.valorContratado, p.apoio, 1)]);
     }
-
     return {
       titulo: F.resumirTexto(p.empreendimento, 90),
       linhas: linhas,
-      nota: p.proponente || undefined
+      nota: [p.proponente, p.agente ? 'Agente: ' + p.agente : null].filter(Boolean).join(' · ') || undefined
     };
   }
 
@@ -278,7 +270,7 @@
     lista.forEach(function (p) {
       var g = grupos[p.grupo] || (grupos[p.grupo] =
         { grupo: p.grupo, quantidade: 0, apoio: 0, contratado: 0 });
-      g.quantidade++; g.apoio += p.migrado ? p.valorContratado : p.apoio; g.contratado += p.valorContratado;
+      g.quantidade++; g.apoio += p.apoio; g.contratado += p.valorContratado;
     });
 
     var ordem = ['Contratados', 'A contratar', 'Desistências'];
@@ -359,10 +351,11 @@
       return;
     }
 
-    var apoio = Util.soma(lista, function (p) { return p.migrado ? p.valorContratado : p.apoio; });
-    var migrados = lista.filter(function (p) { return p.migrado; });
+    var apoio = Util.soma(lista, function (p) { return p.apoio; });
     var contratado = Util.soma(lista, function (p) { return p.valorContratado; });
-    var modalidades = contarPor(lista, 'tipo', 'Não informada');
+    var desembolsado = Util.soma(lista, function (p) { return p.valorLiberado || 0; });
+    var tipologias = contarPor(lista, 'tipologia', 'Não classificada');
+    var faixas = contarPor(lista, 'faixa', 'Não informada');
     var situacoes = contarPor(lista, 'situacao', 'Não informada');
     var situacoesExecucao = contarPor(lista, 'situacaoExecucao', 'Não informada');
 
@@ -371,17 +364,12 @@
         '</strong> proposta' + (lista.length === 1 ? '' : 's') + ', somando <strong>' +
         F.moedaCurta(apoio) + '</strong> em apoio' +
         (contratado > 0
-          ? ' e <strong>' + F.moedaCurta(contratado) + '</strong> em valor contratado.'
+          ? ', <strong>' + F.moedaCurta(contratado) + '</strong> em valor contratado e <strong>' +
+            F.moedaCurta(desembolsado) + '</strong> desembolsados (' +
+            F.razao(desembolsado, contratado, 1) + ' do contratado).'
           : ', sem valor contratado registrado nesta seleção.'),
-      migrados.length
-        ? 'Inclui <strong>' + F.inteiro(migrados.length) + '</strong> empreendimento' +
-          (migrados.length === 1 ? '' : 's') + ' migrado' + (migrados.length === 1 ? '' : 's') +
-          ' de programas anteriores: apenas a parcela migrada (' +
-          F.moedaCurta(Util.soma(migrados, function (p) { return p.valorContratado; })) +
-          ', de ' + F.moedaCurta(Util.soma(migrados, function (p) { return p.apoio; })) +
-          ' de apoio federal original) entra nos valores.'
-        : null,
-      'Modalidade: ' + listaComContagem(modalidades) + '.',
+      'Tipologia: ' + listaComContagem(tipologias) + '.',
+      'Porte (apoio): ' + listaComContagem(faixas) + '.',
       'Situação do contrato: ' + listaComContagem(situacoes) + '.',
       'Situação da execução: ' + listaComContagem(situacoesExecucao) + '.'
     ].filter(Boolean);
@@ -447,17 +435,14 @@
 
   function renderRodapeTabela(lista) {
     var alvo = document.getElementById('contagemResultados');
-    var apoio = Util.soma(lista, function (p) { return p.migrado ? p.valorContratado : p.apoio; });
+    var apoio = Util.soma(lista, function (p) { return p.apoio; });
     var contratado = Util.soma(lista, function (p) { return p.valorContratado; });
-    var migrados = lista.filter(function (p) { return p.migrado; }).length;
+    var desembolsado = Util.soma(lista, function (p) { return p.valorLiberado || 0; });
     alvo.innerHTML = '<strong>' + F.inteiro(lista.length) + '</strong> de ' +
       F.inteiro(base.propostas.length) + ' propostas · apoio <strong>' +
       F.moedaCurta(apoio) + '</strong> · contratado <strong>' +
-      F.moedaCurta(contratado) + '</strong>' +
-      (migrados ? ' <span title="Nos empreendimentos migrados, o total ' +
-                  'considera apenas a parcela migrada ao Novo PAC; a coluna ' +
-                  'Apoio federal mostra o investimento original.">· migrados ' +
-                  'somam pela parcela migrada</span>' : '');
+      F.moedaCurta(contratado) + '</strong> · desembolsado <strong>' +
+      F.moedaCurta(desembolsado) + '</strong>';
   }
 
   function render() {

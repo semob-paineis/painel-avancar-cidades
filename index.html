@@ -3,20 +3,19 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Painel Grandes e Médias Cidades — Novo PAC | SEMOB</title>
-<meta name="description" content="Monitoramento das propostas de infraestrutura
-      de transporte público do subeixo Mobilidade Grandes e Médias Cidades do
-      Novo PAC — Ministério das Cidades / SEMOB.">
+<title>Painel Avançar Cidades — Novo PAC | SEMOB</title>
+<meta name="description" content="Monitoramento das propostas de mobilidade
+      urbana do programa Avançar Cidades no Novo PAC — Ministério das Cidades / SEMOB.">
 
-<link rel="stylesheet" href="assets/css/tokens.css?v=20261215a">
-<link rel="stylesheet" href="assets/css/painel.css?v=20261215a">
+<link rel="stylesheet" href="assets/css/tokens.css?v=20261215ac1">
+<link rel="stylesheet" href="assets/css/painel.css?v=20261215ac1">
 
 <!-- Bibliotecas de terceiros em cópia local (ver assets/js/vendor/LEIA-ME.txt):
      o painel precisa abrir em máquina sem internet. Se algum arquivo faltar,
      gráficos e exportação avisam a indisponibilidade e o resto continua operando. -->
-<script src="assets/js/vendor/chart.umd.min.js?v=20261215a"></script>
-<script src="assets/js/vendor/html2canvas.min.js?v=20261215a" defer></script>
-<script src="assets/js/vendor/jspdf.umd.min.js?v=20261215a" defer></script>
+<script src="assets/js/vendor/chart.umd.min.js?v=20261215ac1"></script>
+<script src="assets/js/vendor/html2canvas.min.js?v=20261215ac1" defer></script>
+<script src="assets/js/vendor/jspdf.umd.min.js?v=20261215ac1" defer></script>
 </head>
 
 <body>
@@ -34,8 +33,8 @@
 <header class="cabecalho">
   <div class="cabecalho__interno">
     <div class="cabecalho__identidade">
-      <div class="cabecalho__programa" id="programaPainel">Novo PAC · Mobilidade Urbana Sustentável</div>
-      <h1 class="cabecalho__titulo" id="tituloPainel">Painel de Monitoramento — Grandes e Médias Cidades</h1>
+      <div class="cabecalho__programa" id="programaPainel">Novo PAC · Avançar Cidades · Mobilidade Urbana</div>
+      <h1 class="cabecalho__titulo" id="tituloPainel">Painel de Monitoramento — Avançar Cidades</h1>
       <p class="cabecalho__orgao" id="orgaoPainel">Secretaria Nacional de Mobilidade — SEMOB</p>
     </div>
 
@@ -76,7 +75,7 @@
   <div class="filtros__interno">
 
     <div class="filtro">
-      <span class="filtro__rotulo" id="rotuloCenario">Modalidade</span>
+      <span class="filtro__rotulo" id="rotuloCenario">Porte (apoio)</span>
       <div class="segmentado" id="filtroCenario" role="group" aria-labelledby="rotuloCenario"></div>
     </div>
 
@@ -101,7 +100,7 @@
     </div>
 
     <div class="filtro">
-      <label class="filtro__rotulo" for="filtroModo">Tipo de investimento</label>
+      <label class="filtro__rotulo" for="filtroModo">Tipologia</label>
       <select class="filtro__campo" id="filtroModo"></select>
     </div>
 
@@ -116,7 +115,6 @@
   <div class="container" id="areaExportavel">
 
     <div class="aviso aviso--mock oculto" id="avisoMock" role="status"></div>
-    <div class="aviso aviso--migrado oculto" id="avisoMigrado" role="note"></div>
 
     <!-- Indicadores -------------------------------------------------------->
     <section class="grade grade--indicadores" id="indicadores"
@@ -126,7 +124,7 @@
     <section class="bloco">
       <div class="bloco__cabecalho">
         <h2 class="bloco__titulo">O que o investimento entrega</h2>
-        <span class="bloco__apoio">Tudo o que as obras entregam — e extensão, unidades e valor por tipologia do empreendimento</span>
+        <span class="bloco__apoio">Investimento por tipologia, por porte e pelos componentes citados no escopo das propostas</span>
         <div class="bloco__acoes infra__metricas">
           <div class="segmentado" id="metricaInfra" role="group"
                aria-label="Métrica exibida"></div>
@@ -135,8 +133,6 @@
       <div class="bloco__corpo">
         <div class="infra" id="infraestrutura"></div>
         <p class="bloco__apoio" id="infraNota" style="margin-top:16px"></p>
-        <div class="aviso aviso--migrado oculto" id="infraAvisoMigrado" role="note"
-             style="margin:12px 0 0"></div>
       </div>
     </section>
 
@@ -144,7 +140,7 @@
     <section class="bloco">
       <div class="bloco__cabecalho">
         <h2 class="bloco__titulo">Funil de conversão das propostas</h2>
-        <span class="bloco__apoio">Da seleção à execução</span>
+        <span class="bloco__apoio">Da seleção ao desembolso</span>
       </div>
       <div class="bloco__corpo">
         <div class="funil" id="funil"></div>
@@ -197,7 +193,7 @@
     <section class="bloco">
       <div class="bloco__cabecalho">
         <h2 class="bloco__titulo">Propostas desta seleção</h2>
-        <span class="bloco__apoio">Uma linha por proposta, com o que cada uma entrega — a origem dos números mostrados acima</span>
+        <span class="bloco__apoio">Uma linha por proposta, com tipologia, porte e componentes — a origem dos números mostrados acima</span>
       </div>
       <div class="bloco__corpo">
         <button class="botao" type="button" id="btnAlternarPropostasSelecao"
@@ -213,7 +209,8 @@
     <div class="grade grade--3">
       <section class="bloco">
         <div class="bloco__cabecalho">
-          <h2 class="bloco__titulo">Fonte de recursos</h2>
+          <h2 class="bloco__titulo">Execução financeira</h2>
+          <span class="bloco__apoio">Desembolsado sobre o contratado</span>
         </div>
         <div class="bloco__corpo">
           <div class="grafico grafico--baixo"><canvas id="graficoFontes"></canvas></div>
@@ -233,7 +230,8 @@
 
       <section class="bloco">
         <div class="bloco__cabecalho">
-          <h2 class="bloco__titulo">Natureza do apoio</h2>
+          <h2 class="bloco__titulo">Situação da execução</h2>
+          <span class="bloco__apoio">Valor <span data-rotulo-visao>contratado</span> por situação</span>
         </div>
         <div class="bloco__corpo">
           <div class="grafico grafico--baixo"><canvas id="graficoCategorias"></canvas></div>
@@ -255,67 +253,59 @@
         </button>
 
         <div id="comoLerCorpo" class="oculto como-ler">
-          <h3>As duas fontes da planilha</h3>
+          <h3>As fontes da planilha de referência</h3>
           <dl class="como-ler__lista">
             <dt>BASEDEDADOS — uma linha por proposta</dt>
-            <dd>Traz o dinheiro (apoio e valor contratado), a situação do
-                contrato, a localização e o <em>item principal</em> de cada
-                proposta. É a base de todos os valores em R$, do funil, dos
-                mapas e dos gráficos.</dd>
+            <dd>Cópia da BASE GERAL do BD Novo PAC Unificado. O painel considera
+                apenas as linhas com <em>Tipo = Avançar Cidades</em>. Traz o
+                dinheiro (apoio, contrapartida, valor contratado e valor
+                desembolsado), a situação do contrato e a localização. É a base
+                de todos os valores em R$, do funil, dos mapas e dos gráficos, e
+                também do <a href="propostas.html">Radar de Propostas</a>.</dd>
 
-            <dt>Indicadores de Obra — uma linha por empreendimento</dt>
-            <dd>Levantamento do que cada empreendimento entrega: quilômetros,
-                estações, veículos, OAE e assim por diante. É a base do bloco
-                “O que o investimento entrega” e dos cartões de extensão e de
-                material rodante. Um empreendimento pode reunir várias
-                propostas; as quantidades ficam registradas uma única vez, na
-                proposta que o representa.</dd>
-
-            <dd>É também a fonte do
-                <a href="propostas.html">Radar de Propostas</a>: desde 07/10/2026
-                as duas telas leem a mesma aba, de modo que não podem divergir.
-                A aba <em>Lista de Projetos</em> da planilha continua existindo
-                para consulta no Excel, mas não alimenta mais o painel.</dd>
+            <dt>Classificação — uma linha por proposta</dt>
+            <dd>Tipologia, componentes citados e situação da classificação de
+                cada proposta, ligada à base pelo <em>número da proposta</em>.
+                Proposta nova ainda não classificada recebe uma classificação
+                automática pelo nome do empreendimento, sinalizada na
+                conferência da atualização até ser validada.</dd>
           </dl>
 
           <h3>Regras que explicam as diferenças entre os blocos</h3>
           <ul class="como-ler__regras">
             <li><strong>Todos os valores em R$ estão em bilhões, com duas
-                casas decimais.</strong> R$ 0,96 bi são cerca de R$ 960 milhões;
+                casas decimais.</strong> R$ 0,14 bi são cerca de R$ 140 milhões;
                 R$ 0,03 bi, cerca de R$ 30 milhões. Valores abaixo de R$ 5
                 milhões aparecem como “&lt; R$ 0,01 bi”. O CSV exportado traz os
-                valores cheios, em reais, para refazer contas numa planilha.</li>
-            <li><strong>Valor por tipologia ≠ valor por entrega.</strong> Cada
-                empreendimento tem uma única tipologia e entra inteiro nela. O
-                dinheiro não é repartido entre as entregas, porque a planilha
-                não traz custo por componente: um corredor com abrigos e
-                estações tem um valor só.</li>
-            <li><strong>Quilômetros e unidades não se somam entre si.</strong>
-                Cada indicador tem a sua própria unidade de medida.</li>
-            <li><strong>Selecionado × Contratado.</strong> No modo Contratado
-                entram apenas as propostas com contrato assinado, e com elas as
-                entregas dos empreendimentos correspondentes.</li>
-            <li><strong>Migrado Novo PAC.</strong> O valor exibido é só a
-                parcela migrada; os quilômetros e as unidades são do
-                empreendimento inteiro; o custo por km usa o apoio federal
-                original.</li>
+                valores cheios, em reais.</li>
+            <li><strong>A entrega é medida pelo valor.</strong> Cada proposta tem
+                uma única tipologia e entra nela com o valor integral: as
+                tipologias somam o total sem repetição.</li>
+            <li><strong>Componentes não se somam.</strong> Uma proposta que cita
+                pavimentação, drenagem e calçadas aparece nos três componentes,
+                com o valor integral em cada um.</li>
+            <li><strong>Porte.</strong> Faixa do apoio da proposta: até R$ 10 mi,
+                de R$ 10 a 30 mi, de R$ 30 a 100 mi e acima de R$ 100 mi.</li>
+            <li><strong>Selecionado × Contratado.</strong> Selecionado soma o
+                apoio de todas as propostas selecionadas; Contratado, o valor dos
+                contratos assinados. O desembolso é sempre medido sobre os
+                contratos.</li>
             <li><strong>Fora do escopo.</strong> Propostas apenas habilitadas e
-                desistências da habilitação não entram em nenhum número, nem
-                aqui nem no Radar.</li>
+                desistências da habilitação não entram em nenhum número.</li>
           </ul>
 
           <h3>Como conferir um número</h3>
           <ol class="como-ler__passos">
-            <li>No bloco “O que o investimento entrega”, clique na linha do
-                indicador: abre a lista dos empreendimentos que o compõem, com
-                a quantidade de cada um e o número da proposta.</li>
-            <li>Em “Propostas desta seleção”, a coluna <em>Entregas
-                levantadas</em> mostra o que cada proposta entrega; passe o
-                mouse na linha para ver o detalhamento completo.</li>
+            <li>No bloco “O que o investimento entrega”, passe o mouse na linha
+                da tipologia ou do porte; em “Por componente”, clique na linha
+                para abrir a lista das propostas.</li>
+            <li>Em “Propostas desta seleção”, cada linha traz a proposta, a
+                linha na base, a tipologia, o porte e os valores.</li>
             <li>Com o número da proposta, localize o registro no Radar de
                 Propostas e na planilha de origem.</li>
-            <li>Em Exportar › CSV, a base filtrada sai com uma coluna por
-                indicador, para refazer qualquer soma por fora.</li>
+            <li>Em Exportar › CSV, a base filtrada sai completa, para refazer
+                qualquer soma por fora. A aba “Dados para Painel” da planilha
+                traz os mesmos totais, por fórmula.</li>
           </ol>
         </div>
       </div>
@@ -349,22 +339,22 @@
 
 <!-- Base embutida: permite abrir o arquivo por duplo clique, sem servidor.
      Quando servido por HTTP, dados.json tem precedência (sempre a base mais nova). -->
-<script src="assets/js/dados-embutido.js?v=20261215a"></script>
-<script src="assets/js/geo-uf.js?v=20261215a"></script>
+<script src="assets/js/dados-embutido.js?v=20261215ac1"></script>
+<script src="assets/js/geo-uf.js?v=20261215ac1"></script>
 
-<script src="assets/js/nucleo/formato.js?v=20261215a"></script>
-<script src="assets/js/nucleo/dica.js?v=20261215a"></script>
-<script src="assets/js/nucleo/dados.js?v=20261215a"></script>
+<script src="assets/js/nucleo/formato.js?v=20261215ac1"></script>
+<script src="assets/js/nucleo/dica.js?v=20261215ac1"></script>
+<script src="assets/js/nucleo/dados.js?v=20261215ac1"></script>
 
-<script src="assets/js/componentes/indicadores.js?v=20261215a"></script>
-<script src="assets/js/componentes/funil.js?v=20261215a"></script>
-<script src="assets/js/componentes/infraestrutura.js?v=20261215a"></script>
-<script src="assets/js/componentes/graficos.js?v=20261215a"></script>
-<script src="assets/js/componentes/mapa.js?v=20261215a"></script>
-<script src="assets/js/componentes/tabelas.js?v=20261215a"></script>
-<script src="assets/js/componentes/exportar.js?v=20261215a"></script>
-<script src="assets/js/componentes/assistente.js?v=20261215a"></script>
+<script src="assets/js/componentes/indicadores.js?v=20261215ac1"></script>
+<script src="assets/js/componentes/funil.js?v=20261215ac1"></script>
+<script src="assets/js/componentes/infraestrutura.js?v=20261215ac1"></script>
+<script src="assets/js/componentes/graficos.js?v=20261215ac1"></script>
+<script src="assets/js/componentes/mapa.js?v=20261215ac1"></script>
+<script src="assets/js/componentes/tabelas.js?v=20261215ac1"></script>
+<script src="assets/js/componentes/exportar.js?v=20261215ac1"></script>
+<script src="assets/js/componentes/assistente.js?v=20261215ac1"></script>
 
-<script src="assets/js/painel.js?v=20261215a"></script>
+<script src="assets/js/painel.js?v=20261215ac1"></script>
 </body>
 </html>
