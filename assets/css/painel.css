@@ -1,0 +1,1110 @@
+/* ============================================================================
+   PAINEL GRANDES E MÉDIAS CIDADES — layout e componentes
+   ----------------------------------------------------------------------------
+   Ordem do arquivo:
+     1. Base e utilitários
+     2. Barra institucional e cabeçalho
+     3. Barra de filtros
+     4. Blocos e grades
+     5. Cartões de indicador
+     6. Funil de conversão
+     7. Painel de infraestrutura por modo (componente principal)
+     8. Gráficos
+     9. Mapa
+    10. Tabelas
+    11. Tooltip
+    12. Qualidade da base e rodapé
+    13. Radar de propostas
+    14. Responsividade
+    15. Impressão e exportação
+   ========================================================================== */
+
+/* ------------------------------------------------------------------ 1. BASE */
+
+*, *::before, *::after { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  font-family: var(--fonte-base);
+  /* Números de proposta e contrato são palavras longas sem espaço
+     ("56000003554/2023"): sem isto elas definem a largura mínima do bloco
+     que as contém e empurram a página em telas estreitas. */
+  overflow-wrap: break-word;
+  font-size: var(--texto-md);
+  line-height: 1.55;
+  color: var(--texto-padrao);
+  background: var(--fundo-pagina);
+  -webkit-font-smoothing: antialiased;
+}
+
+h1, h2, h3, h4 { margin: 0; color: var(--texto-forte); line-height: 1.25; }
+p { margin: 0; }
+a { color: var(--gov-azul); }
+
+:focus-visible {
+  outline: 2px solid var(--borda-foco);
+  outline-offset: 2px;
+  border-radius: var(--raio-sm);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: .01ms !important;
+    transition-duration: .01ms !important;
+  }
+}
+
+.num { font-variant-numeric: tabular-nums; }
+.oculto { display: none !important; }
+.so-leitor {
+  position: absolute; width: 1px; height: 1px; overflow: hidden;
+  clip: rect(0 0 0 0); white-space: nowrap;
+}
+
+.container {
+  max-width: var(--largura-max);
+  margin: 0 auto;
+  padding: 0 var(--e5);
+}
+
+/* --------------------------------------------- 2. BARRA E CABEÇALHO */
+
+.barra-gov {
+  background: var(--gov-marinho);
+  color: #fff;
+  font-size: var(--texto-xs);
+  letter-spacing: .02em;
+}
+.barra-gov__interna {
+  max-width: var(--largura-max);
+  margin: 0 auto;
+  padding: 7px var(--e5);
+  display: flex; align-items: center; gap: var(--e3);
+}
+.barra-gov__marca { font-weight: 700; }
+.barra-gov__sep { opacity: .45; }
+
+.cabecalho {
+  background: var(--fundo-superficie);
+  border-bottom: 1px solid var(--borda);
+  position: sticky; top: 0; z-index: 40;
+}
+.cabecalho__interno {
+  max-width: var(--largura-max);
+  margin: 0 auto;
+  padding: var(--e4) var(--e5);
+  display: flex; align-items: center; gap: var(--e5);
+  flex-wrap: wrap;
+}
+.cabecalho__identidade { flex: 1 1 340px; min-width: 0; }
+.cabecalho__programa {
+  font-size: var(--texto-xs);
+  color: var(--gov-azul);
+  font-weight: 700;
+  letter-spacing: .04em;
+}
+.cabecalho__titulo {
+  font-size: var(--texto-xl);
+  font-weight: 700;
+  letter-spacing: -.015em;
+  margin-top: 1px;
+}
+.cabecalho__orgao { font-size: var(--texto-sm); color: var(--texto-suave); }
+/* min-width: 0 em toda caixa flex que contém conteúdo largo: sem isso o item
+   não encolhe abaixo da largura do próprio conteúdo (min-width: auto vale
+   min-content) e é ele, não o container, que passa a mandar na largura da
+   página. É a causa da maior parte do estouro horizontal no celular. */
+.cabecalho__acoes {
+  display: flex; align-items: center; gap: var(--e2);
+  min-width: 0; flex-wrap: wrap;
+}
+/* Ajuste conservador: os próprios botões (Radar de Propostas, Exportar,
+   tema) ficam um pouco mais compactos aqui, sem mudar o padrão em outras
+   páginas — o texto continua legível, só com menos respiro nas laterais. */
+.cabecalho__acoes .botao { padding: 6px 10px; gap: 5px; }
+.cabecalho__acoes .botao--icone { padding: 6px 8px; }
+
+.selo-data {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 6px var(--e2);
+  border: 1px solid var(--borda);
+  border-radius: var(--raio-pill);
+  font-size: var(--texto-xs);
+  color: var(--texto-suave);
+  background: var(--fundo-sutil);
+  white-space: nowrap;
+}
+.selo-data__ponto {
+  width: 7px; height: 7px; border-radius: 50%;
+  background: var(--gov-verde);
+}
+
+.botao {
+  display: inline-flex; align-items: center; gap: 6px;
+  font: inherit; font-size: var(--texto-sm); font-weight: 600;
+  padding: 8px var(--e3);
+  border: 1px solid var(--borda-forte);
+  border-radius: 999px;
+  background: var(--fundo-superficie);
+  color: var(--texto-padrao);
+  cursor: pointer;
+  transition: background var(--transicao), border-color var(--transicao);
+}
+.botao:hover { background: var(--fundo-sutil); border-color: var(--gov-azul); }
+.botao--primario {
+  background: var(--gov-azul); border-color: var(--gov-azul); color: #fff;
+}
+.botao--primario:hover { background: var(--gov-azul-escuro); border-color: var(--gov-azul-escuro); }
+.botao--icone { padding: 8px 10px; border-radius: 999px; }
+
+.menu-suspenso { position: relative; }
+.menu-suspenso__lista {
+  position: absolute; right: 0; top: calc(100% + 6px);
+  min-width: 190px; max-width: calc(100vw - 32px);
+  background: var(--fundo-superficie);
+  border: 1px solid var(--borda);
+  border-radius: var(--raio);
+  box-shadow: var(--sombra-3);
+  padding: var(--e1);
+  display: none; z-index: 60;
+}
+.menu-suspenso__lista.aberto { display: block; }
+.menu-suspenso__lista button {
+  display: block; width: 100%; text-align: left;
+  font: inherit; font-size: var(--texto-sm);
+  padding: 9px var(--e3);
+  border: 0; border-radius: var(--raio-sm);
+  background: none; color: var(--texto-padrao); cursor: pointer;
+}
+.menu-suspenso__lista button:hover { background: var(--fundo-realce); }
+
+/* ------------------------------------------------------- 3. FILTROS */
+
+.filtros {
+  background: var(--fundo-superficie);
+  border-bottom: 1px solid var(--borda);
+  position: sticky; top: 0; z-index: 30;
+}
+.filtros__interno {
+  max-width: var(--largura-max);
+  margin: 0 auto;
+  padding: var(--e3) var(--e5);
+  display: flex; align-items: flex-end; gap: var(--e2);
+  /* A barra quebra para a linha de baixo quando os filtros não cabem. Antes
+     ela rolava para o lado, e o botão "Limpar filtros" ficava fora da tela em
+     qualquer monitor com menos de ~1430px de largura útil. */
+  flex-wrap: wrap;
+  row-gap: var(--e3);
+}
+/* Cada bloco de filtro mantém sua largura natural e vai inteiro para a linha
+   seguinte, em vez de espremer o rótulo. */
+.filtros__interno > .filtro { flex-shrink: 0; }
+.filtro { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+.filtro__rotulo {
+  font-size: var(--texto-2xs);
+  font-weight: 700;
+  color: var(--texto-suave);
+  letter-spacing: .06em;
+  text-transform: uppercase;
+}
+.filtro__campo {
+  font: inherit; font-size: var(--texto-sm);
+  padding: 7px var(--e2);
+  min-width: 108px;
+  border: 1px solid var(--borda-forte);
+  border-radius: var(--raio-sm);
+  background: var(--fundo-superficie);
+  color: var(--texto-padrao);
+}
+/* UF só tem siglas de 2 letras — não precisa da mesma largura dos demais
+   selects, e liberar esse espaço ajuda "Tipo de investimento" a caber na
+   mesma linha dos outros filtros. */
+.filtro__campo--estreito { min-width: 72px; }
+
+/* Alternador segmentado (cenário e visão) */
+.segmentado {
+  display: inline-flex;
+  background: var(--fundo-sutil);
+  border: 1px solid var(--borda);
+  border-radius: var(--raio-sm);
+  padding: 3px;
+  gap: 2px;
+}
+.segmentado button {
+  font: inherit; font-size: var(--texto-sm); font-weight: 600;
+  padding: 6px var(--e2);
+  border: 0; border-radius: 5px;
+  background: none; color: var(--texto-suave); cursor: pointer;
+  white-space: nowrap;
+  transition: background var(--transicao), color var(--transicao);
+}
+.segmentado button[aria-pressed="true"] {
+  background: var(--gov-azul); color: #fff;
+  box-shadow: var(--sombra-1);
+}
+.segmentado button:hover:not([aria-pressed="true"]) { color: var(--texto-forte); }
+
+.filtros__resumo {
+  margin-left: auto;
+  flex-shrink: 0;
+  display: flex; align-items: center; gap: var(--e3);
+  font-size: var(--texto-xs); color: var(--texto-suave);
+}
+.filtros__resumo .botao { padding: 6px 10px; font-size: var(--texto-xs); }
+.filtros__contagem strong { color: var(--texto-forte); }
+
+/* ----------------------------------------------- 4. BLOCOS E GRADES */
+
+main { padding: var(--e6) 0 var(--e10); }
+
+.bloco {
+  background: var(--fundo-superficie);
+  border: 1px solid var(--borda);
+  border-radius: var(--raio);
+  box-shadow: var(--sombra-1);
+  margin-bottom: var(--e5);
+}
+.bloco__cabecalho {
+  display: flex; align-items: baseline; gap: var(--e3);
+  padding: var(--e4) var(--e5);
+  border-bottom: 1px solid var(--borda);
+  flex-wrap: wrap;
+}
+.bloco__titulo { font-size: var(--texto-lg); font-weight: 700; min-width: 0; }
+.bloco__apoio { font-size: var(--texto-sm); color: var(--texto-suave); min-width: 0; }
+.bloco__acoes {
+  margin-left: auto; display: flex; gap: var(--e2); align-items: center;
+  min-width: 0; flex-wrap: wrap;
+}
+.bloco__corpo { padding: var(--e5); }
+
+.grade { display: grid; gap: var(--e5); }
+.grade--2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.grade--3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.grade--indicadores {
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: var(--e3);
+  margin-bottom: var(--e5);
+}
+.grade--2-1 { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); }
+
+/* ------------------------------------------- 5. CARTÕES DE INDICADOR */
+
+.indicador {
+  background: var(--fundo-superficie);
+  border: 1px solid var(--borda);
+  border-left: 3px solid var(--gov-azul);
+  border-radius: var(--raio);
+  padding: var(--e4);
+  box-shadow: var(--sombra-1);
+  display: flex; flex-direction: column; gap: 2px;
+  cursor: default;
+}
+.indicador[data-acento="contratado"] { border-left-color: var(--etapa-contratada); }
+.indicador[data-acento="selecionado"] { border-left-color: var(--etapa-selecionada); }
+.indicador[data-acento="infra"]       { border-left-color: var(--modo-vlt); }
+.indicador[data-acento="rodante"]     { border-left-color: var(--modo-trens); }
+.indicador[data-acento="alcance"]     { border-left-color: var(--etapa-execucao); }
+.indicador[data-acento="atencao"]     { border-left-color: var(--etapa-preparacao); }
+
+.indicador__rotulo {
+  font-size: var(--texto-xs);
+  color: var(--texto-suave);
+  font-weight: 600;
+}
+.indicador__valor {
+  font-size: var(--texto-2xl);
+  font-weight: 700;
+  color: var(--texto-forte);
+  letter-spacing: -.02em;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.15;
+}
+.indicador__unidade { font-size: var(--texto-lg); font-weight: 600; color: var(--texto-suave); }
+.indicador__apoio { font-size: var(--texto-xs); color: var(--texto-suave); }
+
+/* --------------------------------------------------------- 6. FUNIL */
+
+.funil { display: flex; flex-direction: column; gap: var(--e2); }
+
+.funil__etapa {
+  display: grid;
+  grid-template-columns: 190px minmax(0, 1fr);
+  align-items: center;
+  gap: var(--e4);
+}
+.funil__rotulo { text-align: right; }
+.funil__nome { font-size: var(--texto-sm); font-weight: 600; color: var(--texto-forte); }
+.funil__descricao { font-size: var(--texto-2xs); color: var(--texto-suave); }
+
+.funil__trilho {
+  position: relative;
+  background: var(--fundo-sutil);
+  border-radius: var(--raio-sm);
+  height: 54px;
+  overflow: hidden;
+}
+/* A largura da barra é proporcional ao quantitativo da etapa em relação à
+   etapa de maior valor. Definida em JS (estilo inline) — aqui só a animação. */
+.funil__barra {
+  height: 100%;
+  border-radius: var(--raio-sm);
+  display: flex; align-items: center; gap: var(--e3);
+  padding: 0 var(--e4);
+  color: #fff;
+  width: 0;
+  transition: width 700ms cubic-bezier(.25, .8, .3, 1);
+  cursor: default;
+}
+.funil__quantidade {
+  font-size: var(--texto-xl); font-weight: 700;
+  font-variant-numeric: tabular-nums; line-height: 1;
+}
+.funil__valor { font-size: var(--texto-sm); opacity: .92; white-space: nowrap; }
+.funil__conversao {
+  margin-left: auto;
+  font-size: var(--texto-xs); font-weight: 700;
+  background: rgba(255, 255, 255, .18);
+  padding: 3px var(--e2);
+  border-radius: var(--raio-pill);
+  white-space: nowrap;
+}
+
+/* Barra estreita (12–26% de largura): mesmo conteúdo, dentro da barra, só
+   com fonte e espaçamento reduzidos para caber. Só sai da barra (.funil__fora,
+   abaixo) quando nem isso é suficiente. */
+.funil__barra--compacta {
+  gap: var(--e2);
+  padding: 0 var(--e2);
+}
+.funil__barra--compacta .funil__quantidade { font-size: var(--texto-sm); }
+.funil__barra--compacta .funil__valor { font-size: var(--texto-2xs); }
+.funil__barra--compacta .funil__conversao {
+  font-size: 10px;
+  padding: 2px 6px;
+}
+
+/* Só nos casos mais extremos (< 12%) o texto sai para fora da barra */
+.funil__fora {
+  position: absolute; top: 50%; transform: translateY(-50%);
+  padding-left: var(--e3);
+  font-size: var(--texto-sm); font-weight: 700;
+  color: var(--texto-forte);
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+}
+
+/* ------------------------------ 7. INFRAESTRUTURA POR MODO (destaque) */
+
+.infra { display: flex; flex-direction: column; gap: 2px; }
+
+.infra__linha {
+  display: grid;
+  grid-template-columns: 178px minmax(0, 1fr) 108px;
+  align-items: center;
+  gap: var(--e3);
+  padding: var(--e2) var(--e2);
+  border-radius: var(--raio-sm);
+  transition: background var(--transicao);
+  cursor: default;
+}
+.infra__linha:hover { background: var(--fundo-sutil); }
+.infra__linha.esta-ativo { background: var(--fundo-realce); }
+
+.infra__modo { display: flex; align-items: center; gap: var(--e2); min-width: 0; }
+.infra__icone {
+  width: 18px; height: 18px; flex: 0 0 auto;
+  display: inline-flex; align-items: center; justify-content: center;
+}
+.infra__icone svg { width: 100%; height: 100%; }
+.infra__nome {
+  font-size: var(--texto-sm); font-weight: 600; color: var(--texto-forte);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+
+.infra__trilho {
+  background: var(--fundo-sutil);
+  border-radius: var(--raio-sm);
+  height: 22px; position: relative; overflow: hidden;
+}
+.infra__barra {
+  height: 100%; border-radius: var(--raio-sm);
+  width: 0;
+  transition: width 600ms cubic-bezier(.25, .8, .3, 1);
+}
+.infra__metrica {
+  text-align: right;
+  font-size: var(--texto-sm); font-weight: 700; color: var(--texto-forte);
+  font-variant-numeric: tabular-nums;
+}
+.infra__metrica span { font-weight: 500; color: var(--texto-suave); font-size: var(--texto-xs); }
+.infra__valor {
+  text-align: right; font-size: var(--texto-sm); color: var(--texto-suave);
+  font-variant-numeric: tabular-nums;
+}
+.infra__cabecalho {
+  display: grid;
+  grid-template-columns: 178px minmax(0, 1fr) 108px;
+  gap: var(--e3);
+  padding: 0 var(--e2) var(--e2);
+  font-size: var(--texto-2xs); font-weight: 700;
+  color: var(--texto-suave); letter-spacing: .05em; text-transform: uppercase;
+  border-bottom: 1px solid var(--borda);
+  margin-bottom: var(--e2);
+}
+.infra__cabecalho span:nth-child(3),
+.infra__cabecalho span:nth-child(4) { text-align: right; }
+
+/* Aba "Todas as entregas": linhas sem filtro cruzado e títulos de grupo */
+.infra__linha--estatica { cursor: default; }
+.infra__grupo {
+  margin: var(--e4) var(--e2) var(--e1);
+  font-size: var(--texto-2xs); font-weight: 700;
+  color: var(--texto-suave); letter-spacing: .05em; text-transform: uppercase;
+}
+.infra__grupo:first-of-type { margin-top: var(--e2); }
+
+/* Alternador de métrica do componente (extensão / unidades / investimento) */
+.infra__metricas { display: flex; gap: var(--e2); align-items: center; min-width: 0; }
+
+/* Rastreabilidade: a linha abre a lista dos empreendimentos que a compõem */
+.infra__linha--abrivel { cursor: pointer; }
+.infra__linha--abrivel:focus-visible { outline: 2px solid var(--gov-azul); outline-offset: 2px; }
+.infra__seta {
+  display: inline-block; margin-left: 6px;
+  color: var(--texto-suave); font-size: var(--texto-xs);
+  transition: transform var(--transicao);
+}
+.infra__linha.esta-aberto { background: var(--fundo-realce); }
+.infra__linha.esta-aberto .infra__seta { transform: rotate(90deg); }
+
+.infra__detalhe {
+  margin: var(--e1) var(--e2) var(--e3);
+  padding: var(--e3);
+  border: 1px solid var(--borda);
+  border-left: 3px solid var(--gov-azul);
+  border-radius: var(--raio-sm);
+  background: var(--fundo-sutil);
+  overflow-x: auto;
+}
+.infra__detalhe__titulo {
+  font-size: var(--texto-sm); color: var(--texto-forte); margin-bottom: var(--e2);
+}
+.infra__detalhe table.tabela { background: var(--fundo); }
+.infra__detalhe table.tabela th { position: static; }
+.infra__detalhe table.tabela td { white-space: nowrap; }
+/* As células do detalhe não quebram: a rolagem fica dentro da própria caixa
+   (o envoltório é criado em montarDetalheEntrega). */
+.infra__detalhe .tabela-envolucro { overflow-x: auto; }
+.infra__detalhe table.tabela td .celula-longa {
+  white-space: normal; display: inline-block; max-width: 420px; min-width: 260px;
+}
+.infra__detalhe__nota {
+  margin: var(--e2) 0 0;
+  font-size: var(--texto-xs); color: var(--texto-suave);
+}
+
+/* ------------------------------------------------------ 8. GRÁFICOS */
+
+.grafico { position: relative; }
+/* Mensagem de indisponibilidade ocupa a moldura do gráfico, sem invadir a legenda */
+.grafico .sem-resultado {
+  position: absolute; inset: 0;
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+  padding: var(--e4); font-size: var(--texto-sm);
+}
+.grafico--medio  { height: 280px; }
+.grafico--baixo  { height: 220px; }
+.grafico--alto   { height: 340px; }
+
+.legenda { display: flex; flex-wrap: wrap; gap: var(--e3); margin-top: var(--e3); }
+.legenda__item {
+  display: flex; align-items: center; gap: 6px; min-width: 0;
+  font-size: var(--texto-xs); color: var(--texto-suave);
+}
+.legenda__marca { width: 10px; height: 10px; border-radius: 3px; }
+.legenda__item strong { color: var(--texto-forte); font-weight: 600; }
+
+/* ---------------------------------------------------------- 9. MAPA */
+
+.mapa { position: relative; width: 100%; height: 470px; }
+.mapa svg { width: 100%; height: 100%; }
+.mapa__uf {
+  stroke: var(--fundo-superficie);
+  stroke-width: .8;
+  transition: opacity var(--transicao);
+  cursor: default;
+}
+.mapa__uf:hover { opacity: .78; }
+.mapa__escala { display: flex; align-items: center; gap: var(--e2); margin-top: var(--e2); }
+.mapa__gradiente {
+  flex: 1; height: 10px; border-radius: var(--raio-pill);
+  max-width: 260px;
+}
+.mapa__escala span { font-size: var(--texto-xs); color: var(--texto-suave); }
+
+/* --------------------------------------- 9.1 "COMO LER ESTE PAINEL" */
+
+.como-ler { margin-top: var(--e4); max-width: 900px; }
+.como-ler h3 {
+  font-size: var(--texto-sm); color: var(--texto-forte);
+  margin: var(--e4) 0 var(--e2);
+}
+.como-ler h3:first-child { margin-top: 0; }
+.como-ler__lista { margin: 0; font-size: var(--texto-sm); }
+.como-ler__lista dt {
+  font-weight: 700; color: var(--texto-forte); margin-top: var(--e3);
+}
+.como-ler__lista dd {
+  margin: 2px 0 0; color: var(--texto-suave); line-height: 1.55;
+}
+.como-ler__regras, .como-ler__passos {
+  margin: 0; padding-left: var(--e4);
+  font-size: var(--texto-sm); color: var(--texto-suave); line-height: 1.55;
+}
+.como-ler__regras li, .como-ler__passos li { margin-bottom: var(--e2); }
+.como-ler strong { color: var(--texto-forte); }
+
+/* ------------------------------------------------------ 10. TABELAS */
+
+.tabela-envolucro { overflow-x: auto; }
+
+table.tabela {
+  width: 100%; border-collapse: collapse; font-size: var(--texto-sm);
+}
+
+/* Tabela do Radar: largura fixa por coluna e rolagem horizontal quando não
+   couber. Sem isso, uma célula longa (portaria, empreendimento) espreme as
+   demais e a linha cresce em altura. */
+table.tabela--fixa { table-layout: fixed; min-width: 1650px; }
+table.tabela--fixa td {
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  vertical-align: middle;
+}
+table.tabela--fixa td .celula-longa { white-space: normal; }
+table.tabela th, table.tabela td {
+  padding: 9px var(--e3);
+  text-align: left;
+  border-bottom: 1px solid var(--borda);
+  vertical-align: top;
+}
+table.tabela th {
+  font-size: var(--texto-2xs);
+  font-weight: 700; color: var(--texto-suave);
+  text-transform: uppercase; letter-spacing: .05em;
+  background: var(--fundo-sutil);
+  position: sticky; top: 0; z-index: 2;
+  white-space: nowrap;
+}
+table.tabela td.n, table.tabela th.n {
+  text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap;
+}
+table.tabela tbody tr:hover { background: var(--fundo-sutil); }
+table.tabela tfoot td {
+  font-weight: 700; color: var(--texto-forte);
+  background: var(--fundo-sutil); border-bottom: 0;
+}
+
+.selo {
+  display: inline-block;
+  padding: 2px var(--e2);
+  border-radius: var(--raio-pill);
+  font-size: var(--texto-2xs); font-weight: 700;
+  white-space: nowrap;
+}
+.selo--contratados  { background: #e3edfd; color: #0c326f; }
+.selo--acontratar   { background: #fdf0d8; color: #7a5410; }
+.selo--migrado      { background: #fdf0d8; color: #7a5410; margin-left: 6px; }
+.selo--desistencias { background: #fbe4de; color: #8e2f1c; }
+.selo--indefinido   { background: #eef1f6; color: #64748b; }
+
+html[data-tema="escuro"] .selo--contratados  { background: #16305c; color: #b8d2fb; }
+html[data-tema="escuro"] .selo--acontratar   { background: #453619; color: #f3d193; }
+html[data-tema="escuro"] .selo--migrado      { background: #453619; color: #f3d193; }
+html[data-tema="escuro"] .selo--desistencias { background: #4a2018; color: #f5b6a6; }
+
+/* ------------------------------------------------------ 11. TOOLTIP */
+
+.dica {
+  position: fixed;
+  z-index: 200;
+  /* Nunca mais larga que a tela, mesmo num aparelho de 320px. */
+  max-width: min(300px, calc(100vw - 16px));
+  padding: var(--e3);
+  background: var(--gov-marinho);
+  color: #fff;
+  border-radius: var(--raio);
+  box-shadow: var(--sombra-3);
+  font-size: var(--texto-xs);
+  line-height: 1.5;
+  pointer-events: none;
+  opacity: 0;
+  transform: translateY(4px);
+  transition: opacity 120ms ease, transform 120ms ease;
+}
+.dica.visivel { opacity: 1; transform: translateY(0); }
+.dica__titulo {
+  font-size: var(--texto-sm); font-weight: 700;
+  margin-bottom: 5px; color: #fff;
+}
+.dica__linha {
+  display: flex; justify-content: space-between; gap: var(--e4);
+  padding: 1px 0;
+}
+.dica__linha dt { color: rgba(255, 255, 255, .72); }
+.dica__linha dd { margin: 0; font-weight: 600; font-variant-numeric: tabular-nums; }
+.dica__nota {
+  margin-top: 6px; padding-top: 6px;
+  border-top: 1px solid rgba(255, 255, 255, .18);
+  color: rgba(255, 255, 255, .72);
+}
+.dica dl { margin: 0; }
+
+/* ------------------------------------ 12. QUALIDADE, RESUMO E RODAPÉ */
+
+.aviso {
+  display: flex; gap: var(--e3); align-items: flex-start; min-width: 0;
+  padding: var(--e3) var(--e4);
+  border-radius: var(--raio);
+  font-size: var(--texto-sm);
+  margin-bottom: var(--e5);
+}
+.aviso--mock { background: #fdf0d8; color: #7a5410; border: 1px solid #e8c98a; }
+.aviso--info { background: var(--fundo-realce); color: var(--gov-azul-escuro); border: 1px solid #c5d9f7; }
+.aviso--migrado { background: #fdf0d8; color: #7a5410; border: 1px solid #e8c98a; line-height: 1.45; }
+html[data-tema="escuro"] .aviso--migrado { background: #453619; color: #f3d193; border-color: #6b5426; }
+html[data-tema="escuro"] .aviso--info { background: #1a2942; color: #b8d2fb; border-color: #2c4570; }
+
+.resumo p + p { margin-top: var(--e3); }
+.resumo { max-width: 78ch; color: var(--texto-padrao); }
+.resumo p { text-align: justify; text-justify: inter-word; hyphens: auto; }
+.resumo strong { color: var(--texto-forte); }
+
+.resumo-numeros {
+  background: var(--fundo-realce);
+  border: 1px solid #c5d9f7;
+  border-radius: var(--raio);
+  padding: var(--e4) var(--e5);
+}
+html[data-tema="escuro"] .resumo-numeros { background: #1a2942; border-color: #2c4570; }
+.resumo-numeros__titulo {
+  font-size: var(--texto-sm); font-weight: 700;
+  text-transform: uppercase; letter-spacing: .04em;
+  color: var(--gov-azul-escuro);
+  margin-bottom: var(--e3);
+}
+html[data-tema="escuro"] .resumo-numeros__titulo { color: #b8d2fb; }
+.resumo-numeros p + p { margin-top: var(--e3); }
+.resumo-numeros p { text-align: justify; text-justify: inter-word; hyphens: auto; }
+.resumo-numeros strong { color: var(--texto-forte); }
+
+.rodape {
+  border-top: 1px solid var(--borda);
+  padding: var(--e5) 0 var(--e8);
+  font-size: var(--texto-xs);
+  color: var(--texto-suave);
+}
+.rodape p + p { margin-top: var(--e2); }
+
+/* ------------------------------------------- 13. RADAR DE PROPOSTAS */
+
+.barra-ferramentas {
+  display: flex; align-items: center; gap: var(--e3);
+  padding: var(--e3) var(--e5);
+  border-bottom: 1px solid var(--borda);
+  flex-wrap: wrap;
+}
+.busca {
+  position: relative; flex: 1 1 280px; min-width: 0; max-width: 420px;
+}
+.busca input {
+  width: 100%;
+  font: inherit; font-size: var(--texto-sm);
+  padding: 8px var(--e3) 8px 34px;
+  border: 1px solid var(--borda-forte);
+  border-radius: var(--raio-sm);
+  background: var(--fundo-superficie);
+  color: var(--texto-padrao);
+}
+.busca svg {
+  position: absolute; left: 10px; top: 50%; transform: translateY(-50%);
+  color: var(--texto-suave);
+}
+.barra-ferramentas__contagem {
+  font-size: var(--texto-sm); color: var(--texto-suave);
+  margin-left: auto; min-width: 0;
+}
+.barra-ferramentas__contagem strong { color: var(--texto-forte); }
+
+th.ordenavel { cursor: pointer; user-select: none; }
+th.ordenavel:hover { color: var(--texto-forte); }
+.th-interno { display: flex; align-items: center; gap: 5px; width: 100%; }
+.th-interno > span:first-child {
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.th-seta { opacity: .35; font-size: 9px; }
+th[aria-sort] .th-seta { opacity: 1; color: var(--gov-azul); }
+
+.btn-filtro-coluna {
+  border: 0; background: none; cursor: pointer;
+  padding: 2px; margin-left: auto;
+  color: var(--texto-suave); line-height: 0;
+  border-radius: 3px;
+}
+.btn-filtro-coluna:hover { background: var(--borda); color: var(--texto-forte); }
+.btn-filtro-coluna.esta-ativo { color: var(--gov-azul); background: var(--fundo-realce); }
+.btn-filtro-coluna.esta-ativo { color: var(--gov-azul); }
+
+.painel-filtro {
+  position: fixed; z-index: 120;
+  width: min(250px, calc(100vw - 16px)); max-height: 340px;
+  display: flex; flex-direction: column;
+  background: var(--fundo-superficie);
+  border: 1px solid var(--borda-forte);
+  border-radius: var(--raio);
+  box-shadow: var(--sombra-3);
+}
+.painel-filtro__busca { padding: var(--e2); border-bottom: 1px solid var(--borda); }
+.painel-filtro__busca input {
+  width: 100%; font: inherit; font-size: var(--texto-sm);
+  padding: 6px var(--e2);
+  border: 1px solid var(--borda); border-radius: var(--raio-sm);
+  background: var(--fundo-superficie); color: var(--texto-padrao);
+}
+.painel-filtro__acoes {
+  display: flex; gap: var(--e2); padding: var(--e2);
+  border-bottom: 1px solid var(--borda);
+}
+.painel-filtro__acoes button {
+  font: inherit; font-size: var(--texto-xs); font-weight: 600;
+  padding: 4px var(--e2);
+  border: 1px solid var(--borda); border-radius: var(--raio-sm);
+  background: var(--fundo-sutil); color: var(--texto-padrao); cursor: pointer;
+}
+.painel-filtro__lista { overflow-y: auto; padding: var(--e1); }
+.painel-filtro__lista label {
+  display: flex; align-items: center; gap: var(--e2);
+  padding: 5px var(--e2);
+  font-size: var(--texto-sm);
+  border-radius: var(--raio-sm);
+  cursor: pointer;
+}
+.painel-filtro__lista label:hover { background: var(--fundo-sutil); }
+.painel-filtro__lista .contagem {
+  margin-left: auto; font-size: var(--texto-2xs); color: var(--texto-suave);
+}
+.painel-filtro__lista span.rotulo {
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+
+.paginacao {
+  display: flex; align-items: center; gap: var(--e3);
+  padding: var(--e3) var(--e5);
+  border-top: 1px solid var(--borda);
+  font-size: var(--texto-sm); color: var(--texto-suave);
+  flex-wrap: wrap;
+}
+.paginacao__botoes { display: flex; gap: var(--e1); margin-left: auto; flex-wrap: wrap; }
+.paginacao__botoes button {
+  font: inherit; font-size: var(--texto-sm);
+  min-width: 32px; padding: 5px 9px;
+  border: 1px solid var(--borda); border-radius: var(--raio-sm);
+  background: var(--fundo-superficie); color: var(--texto-padrao); cursor: pointer;
+}
+.paginacao__botoes button[aria-current="page"] {
+  background: var(--gov-azul); border-color: var(--gov-azul); color: #fff; font-weight: 700;
+}
+.paginacao__botoes button:disabled { opacity: .4; cursor: default; }
+
+.sem-resultado {
+  padding: var(--e10) var(--e5);
+  text-align: center; color: var(--texto-suave);
+}
+.sem-resultado strong { display: block; color: var(--texto-forte); margin-bottom: 4px; }
+
+.celula-longa {
+  display: -webkit-box;
+  -webkit-line-clamp: 2; -webkit-box-orient: vertical;
+  overflow: hidden;
+  line-height: 1.35;
+}
+
+/* ----------------------------------------------- 14. RESPONSIVIDADE */
+
+@media (max-width: 1100px) {
+  .grade--2, .grade--3, .grade--2-1 { grid-template-columns: minmax(0, 1fr); }
+  .mapa { height: 400px; }
+}
+
+@media (max-width: 780px) {
+  .container { padding: 0 var(--e4); }
+  .cabecalho { position: static; }
+  .filtros { position: static; }
+  /* Abaixo daqui, empilhado (rolagem lateral não ajuda numa tela de celular
+     estreita o bastante para isso importar). */
+  .filtros__interno { gap: var(--e3); }
+  .filtros__interno > .filtro { flex-shrink: 1; }
+  .filtro__campo { min-width: 0; width: 100%; }
+  .filtro { flex: 1 1 140px; }
+  .segmentado { overflow-x: auto; max-width: 100%; }
+  .filtros__resumo { margin-left: 0; width: 100%; }
+
+  .cabecalho__titulo { font-size: var(--texto-lg); }
+  .indicador__valor { font-size: var(--texto-xl); }
+
+  /* Funil: rótulo acima da barra em telas estreitas */
+  .funil__etapa { grid-template-columns: minmax(0, 1fr); gap: var(--e1); }
+  .funil__rotulo { text-align: left; display: flex; align-items: baseline; gap: var(--e2); }
+  .funil__trilho { height: 46px; }
+
+  /* Infraestrutura: barra some, ficam nome + métrica */
+    /* A coluna da métrica fica do tamanho do número ("1.110,2 km"), e é o nome
+     que encolhe com reticências — ao contrário dos 92px fixos, que cortavam
+     números maiores em telas estreitas. */
+  .infra__linha, .infra__cabecalho { grid-template-columns: minmax(0, 1fr) auto; }
+  .infra__trilho { display: none; }
+  .infra__cabecalho span:nth-child(2) { display: none; }
+  .infra__cabecalho span:nth-child(3) { text-align: right; }
+
+  .bloco__corpo { padding: var(--e4); }
+  .grafico--medio, .grafico--alto { height: 250px; }
+  .celula-longa { max-width: 240px; }
+}
+
+/* --------------------------------------------------------------- CELULAR
+   Até 560px tudo vira uma coluna só. A regra é: nenhum bloco da página rola
+   para o lado — a rolagem horizontal fica apenas onde ela é inevitável e
+   esperada (as abas segmentadas e as tabelas), sempre dentro da própria
+   caixa, nunca na página. */
+@media (max-width: 560px) {
+  /* Cabeçalho: identidade em cima, data e botões embaixo, em linha própria. */
+  .cabecalho__interno {
+    flex-direction: column; align-items: stretch; gap: var(--e3);
+    padding: var(--e3) var(--e4);
+  }
+  .cabecalho__identidade { flex: 1 1 auto; }
+  .cabecalho__titulo { font-size: var(--texto-md); line-height: 1.3; }
+  .cabecalho__orgao { font-size: var(--texto-xs); }
+  .cabecalho__acoes { width: 100%; gap: var(--e2); }
+  /* Duas linhas: a data com o botão de tema no canto, e abaixo os dois botões
+     de ação dividindo a largura. Sem a ordem explícita o botão de tema sobra
+     sozinho numa terceira linha. */
+  .cabecalho__acoes .selo-data {
+    flex: 1 1 auto; min-width: 0; order: 1;
+    justify-content: center; white-space: normal; text-align: center;
+  }
+  .cabecalho__acoes > .botao--icone { flex: 0 0 auto; order: 2; }
+  .cabecalho__acoes > .botao:not(.botao--icone) { order: 3; }
+  .cabecalho__acoes > .menu-suspenso { order: 4; }
+  .cabecalho__acoes > .botao:not(.botao--icone),
+  .cabecalho__acoes > .menu-suspenso { flex: 1 1 auto; min-width: 0; }
+  .cabecalho__acoes > .botao:not(.botao--icone) { justify-content: center; }
+  .cabecalho__acoes > .menu-suspenso > .botao { width: 100%; justify-content: center; }
+  .barra-gov__interna { padding: 6px var(--e4); }
+
+  /* Filtros: um por linha, cada um ocupando a largura toda. */
+  .filtros__interno {
+    flex-direction: column; align-items: stretch;
+    gap: var(--e3); padding: var(--e3) var(--e4);
+  }
+  .filtros__interno > .filtro { flex: 1 1 auto; width: 100%; }
+  .filtro__campo, .filtro__campo--estreito { width: 100%; min-width: 0; }
+  /* As abas segmentadas são o único lugar da barra que rola — dentro de si. */
+  .segmentado { width: 100%; max-width: 100%; overflow-x: auto; scrollbar-width: thin; }
+  .segmentado button { flex: 0 0 auto; }
+  /* Esmaece a borda direita enquanto houver opção escondida, para ficar claro
+     que a faixa rola (a marca vem de marcarRolagem, em painel.js). */
+  .segmentado.tem-rolagem {
+    -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 22px), transparent);
+    mask-image: linear-gradient(to right, #000 calc(100% - 22px), transparent);
+  }
+  #btnLimparFiltros { width: 100%; justify-content: center; }
+
+  /* Cartões e blocos em coluna única. */
+  .grade--indicadores { grid-template-columns: minmax(0, 1fr); }
+  .indicador { padding: var(--e3) var(--e4); }
+  .indicador__valor { font-size: var(--texto-xl); }
+  .bloco__cabecalho { padding: var(--e3) var(--e4); gap: var(--e1); }
+  .bloco__acoes { margin-left: 0; width: 100%; }
+  .bloco__corpo { padding: var(--e3) var(--e4); }
+  .container { padding: 0 var(--e4); }
+
+  /* Barra do Radar e paginação: empilhadas, sem empurrar a linha. */
+  .barra-ferramentas { padding: var(--e3) var(--e4); gap: var(--e2); }
+  .busca { flex: 1 1 100%; max-width: none; }
+  .barra-ferramentas .botao { flex: 1 1 auto; justify-content: center; }
+  .barra-ferramentas__contagem { margin-left: 0; width: 100%; }
+  .paginacao { padding: var(--e3) var(--e4); gap: var(--e2); }
+  .paginacao__botoes { margin-left: 0; width: 100%; }
+
+  /* Gráficos e mapa acompanham a largura disponível. */
+  .grafico--medio, .grafico--alto { height: 230px; }
+  .grafico--baixo { height: 200px; }
+  .mapa { height: 320px; }
+  .mapa__gradiente { max-width: none; }
+  .celula-longa { max-width: 180px; }
+  .como-ler__lista dd { margin-left: var(--e3); }
+
+  /* No desktop o nome do indicador é cortado com reticências porque a coluna
+     é fixa; no celular ele passa a quebrar em duas linhas — numa tela
+     estreita, perder metade do rótulo custa mais do que uma linha a mais. */
+  .infra__nome {
+    white-space: normal; overflow: visible; text-overflow: clip; line-height: 1.3;
+  }
+  .infra__linha, .infra__cabecalho { align-items: center; }
+  .infra__detalhe__titulo, .infra__detalhe__nota { font-size: var(--texto-xs); }
+}
+
+/* ------------------------------------ 15. IMPRESSÃO E EXPORTAÇÃO */
+
+@media print {
+  .filtros, .cabecalho__acoes, .bloco__acoes, .paginacao { display: none !important; }
+  body { background: #fff; }
+  .bloco { break-inside: avoid; box-shadow: none; }
+}
+
+/* Estado aplicado durante a exportação em imagem/PDF: garante fundo sólido
+   e desliga elementos flutuantes que atrapalhariam a captura. */
+body.exportando .dica,
+body.exportando .menu-suspenso__lista,
+body.exportando .painel-filtro { display: none !important; }
+
+
+/* ============================================================================
+   ASSISTENTE — botão flutuante e janela de conversa
+   (assets/js/componentes/assistente.js). Fica fora de #areaExportavel: não
+   entra no PNG/PDF e some na impressão.
+   ========================================================================== */
+.assistente__fab {
+  position: fixed; right: 20px; bottom: 20px; z-index: 150;
+  display: inline-flex; align-items: center; gap: 8px;
+  padding: 11px 16px; border: 0; border-radius: var(--raio-pill);
+  background: var(--gov-azul); color: #fff;
+  font: inherit; font-size: var(--texto-sm); font-weight: 700;
+  box-shadow: 0 6px 18px rgba(7, 29, 65, .32);
+  cursor: pointer; transition: background var(--transicao), transform var(--transicao);
+}
+.assistente__fab:hover { background: var(--gov-azul-escuro); transform: translateY(-1px); }
+.assistente__fab:focus-visible, .assistente__acao:focus-visible,
+.assistente__chip:focus-visible, .assistente__icone:focus-visible,
+.assistente__enviar:focus-visible {
+  outline: 3px solid var(--gov-amarelo); outline-offset: 2px;
+}
+
+.assistente {
+  position: fixed; right: 20px; bottom: 20px; z-index: 150;
+  width: min(420px, calc(100vw - 24px)); height: min(640px, calc(100vh - 40px));
+  display: flex; flex-direction: column; overflow: hidden;
+  background: var(--fundo-superficie); color: var(--texto-padrao);
+  border: 1px solid var(--borda-forte); border-radius: var(--raio-lg);
+  box-shadow: 0 16px 48px rgba(7, 29, 65, .34);
+}
+.assistente.oculto { display: none; }
+.assistente__cabecalho {
+  display: flex; justify-content: space-between; align-items: flex-start; gap: 8px;
+  padding: 12px 14px; background: var(--gov-marinho); color: #fff;
+}
+.assistente__nome { font-weight: 700; font-size: var(--texto-md); }
+.assistente__sub { font-size: var(--texto-xs); opacity: .8; margin-top: 2px; }
+.assistente__botoes { display: flex; gap: 4px; }
+.assistente__icone {
+  width: 30px; height: 30px; border: 0; border-radius: var(--raio-pill);
+  background: rgba(255, 255, 255, .14); color: #fff; font-size: 18px; line-height: 1;
+  cursor: pointer;
+}
+.assistente__icone:hover { background: rgba(255, 255, 255, .28); }
+
+.assistente__log {
+  flex: 1; overflow-y: auto; padding: 14px; background: var(--fundo-pagina);
+  display: flex; flex-direction: column; gap: 10px;
+}
+.assistente__msg {
+  max-width: 92%; padding: 10px 12px; border-radius: var(--raio);
+  font-size: var(--texto-sm); line-height: 1.5; overflow-wrap: anywhere;
+}
+.assistente__msg p { margin: 0 0 8px; }
+.assistente__msg p:last-child { margin-bottom: 0; }
+.assistente__msg--usuario {
+  align-self: flex-end; background: var(--gov-azul); color: #fff;
+  border-bottom-right-radius: 2px;
+}
+.assistente__msg--assistente {
+  align-self: flex-start; background: var(--fundo-superficie); color: var(--texto-padrao);
+  border: 1px solid var(--borda); border-bottom-left-radius: 2px;
+}
+.assistente__msg a { color: var(--gov-azul); }
+.assistente__titulo-resp { font-weight: 700; color: var(--texto-forte); font-size: var(--texto-md); }
+.assistente__recorte {
+  font-size: var(--texto-xs); color: var(--texto-suave); background: var(--fundo-sutil);
+  border-left: 3px solid var(--gov-azul-claro); padding: 5px 8px; margin-bottom: 8px;
+  border-radius: 0 var(--raio-sm) var(--raio-sm) 0;
+}
+.assistente__suave { color: var(--texto-suave); font-size: var(--texto-xs); }
+.assistente__lista { margin: 4px 0 8px; padding-left: 18px; }
+.assistente__lista li { margin-bottom: 4px; }
+.assistente__lista--rolavel { max-height: 300px; overflow-y: auto; overscroll-behavior: contain;
+  padding-right: 8px; border-top: 1px solid var(--borda, rgba(128,128,128,.25));
+  border-bottom: 1px solid var(--borda, rgba(128,128,128,.25)); padding-top: 6px; padding-bottom: 2px; }
+.assistente__msg strong { color: var(--texto-forte); }
+.assistente__msg--usuario strong { color: #fff; }
+
+.assistente__acoes { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+.assistente__acao {
+  display: inline-flex; align-items: center; padding: 6px 10px;
+  border: 1px solid var(--gov-azul); border-radius: var(--raio-pill);
+  background: var(--fundo-superficie); color: var(--gov-azul) !important;
+  font: inherit; font-size: var(--texto-xs); font-weight: 700; text-decoration: none;
+  cursor: pointer;
+}
+.assistente__acao:hover { background: var(--gov-azul); color: #fff !important; }
+
+.assistente__sugestoes { display: flex; flex-wrap: wrap; gap: 6px; }
+.assistente__chip {
+  padding: 6px 10px; border: 1px solid var(--borda-forte); border-radius: var(--raio-pill);
+  background: var(--fundo-superficie); color: var(--texto-padrao);
+  font: inherit; font-size: var(--texto-xs); text-align: left; cursor: pointer;
+}
+.assistente__chip:hover { border-color: var(--gov-azul); background: var(--fundo-realce); }
+
+.assistente__form {
+  display: flex; gap: 8px; padding: 10px; border-top: 1px solid var(--borda);
+  background: var(--fundo-superficie);
+}
+.assistente__form input {
+  flex: 1; min-width: 0; padding: 9px 12px; font: inherit; font-size: var(--texto-sm);
+  color: var(--texto-forte); background: var(--fundo-sutil);
+  border: 1px solid var(--borda-forte); border-radius: var(--raio-pill);
+}
+.assistente__form input:focus { outline: 2px solid var(--borda-foco); border-color: transparent; }
+.assistente__enviar {
+  padding: 9px 14px; border: 0; border-radius: var(--raio-pill);
+  background: var(--gov-azul); color: #fff; font: inherit; font-size: var(--texto-sm);
+  font-weight: 700; cursor: pointer;
+}
+.assistente__enviar:hover { background: var(--gov-azul-escuro); }
+
+/* Realce temporário do bloco/linha para onde um botão do assistente levou. */
+@keyframes assistente-pulso {
+  0%   { box-shadow: 0 0 0 0 rgba(255, 205, 7, .95); }
+  100% { box-shadow: 0 0 0 14px rgba(255, 205, 7, 0); }
+}
+.assistente-destaque {
+  outline: 3px solid var(--gov-amarelo); outline-offset: 2px;
+  animation: assistente-pulso 1.4s ease-out 2;
+}
+.bloco, .infra__linha, .grade { scroll-margin-top: 140px; }
+
+@media (max-width: 780px) {
+  .assistente { left: 0; right: 0; bottom: 0; width: auto; height: 82vh; border-radius: var(--raio-lg) var(--raio-lg) 0 0; }
+  .assistente__fab { right: 14px; bottom: 14px; padding: 12px; }
+  .assistente__fab-texto { display: none; }
+}
+@media print { .assistente, .assistente__fab { display: none !important; } }
+body.exportando .assistente, body.exportando .assistente__fab { display: none !important; }
+
+/* Tema escuro: botões e links do assistente precisam de azul mais claro. */
+:root[data-tema="escuro"] .assistente__acao { color: var(--gov-azul-claro) !important; border-color: var(--gov-azul-claro); }
+:root[data-tema="escuro"] .assistente__acao:hover { background: var(--gov-azul-claro); color: var(--gov-marinho) !important; }
+:root[data-tema="escuro"] .assistente__msg a { color: var(--gov-azul-claro); }
+:root[data-tema="escuro"] .assistente__chip:hover { background: var(--fundo-realce); border-color: var(--gov-azul-claro); }
