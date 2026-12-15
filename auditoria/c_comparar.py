@@ -1,5 +1,6 @@
 """AUDITORIA (b/c): confere o que o painel calculou (dump do navegador)
-contra um cálculo independente feito aqui, a partir de dados.json."""
+contra um cálculo independente feito aqui, a partir de dados.json
+(Avançar Cidades: porte, tipologia, componentes e execução financeira)."""
 import json, sys
 from collections import defaultdict
 
@@ -14,20 +15,16 @@ def check(grupo, cond, msg):
     if not cond: erros[grupo].append(msg)
 
 def chave_modo(r):
-    if r.get("tipologia"): return r["tipologia"]
-    if r.get("categoria") == "Estudos e Projetos": return "Estudos e Projetos"
-    return r.get("modo") or "Não classificado"
+    return r.get("tipologia") or "Não classificado"
 
 def valor(r, visao):
-    if visao == "selecionado":
-        return r["valorContratado"] if r["tipo"] == "Migrado Novo PAC" else r["apoio"]
-    return r["valorContratado"]
+    return r["apoio"] if visao == "selecionado" else r["valorContratado"]
 
 def recortar(f):
     out = []
     for r in dados["registros"]:
         if not r["noEscopo"]: continue
-        if f["cenario"] != "Consolidado" and r["tipo"] != f["cenario"]: continue
+        if f["cenario"] != "Consolidado" and r["faixa"] != f["cenario"]: continue
         if f["ano"] != "todos" and r["rotuloAno"] != f["ano"]: continue
         if f["regiao"] != "todas" and r["regiao"] != f["regiao"]: continue
         if f["uf"] != "todas" and r["uf"] != f["uf"]: continue
@@ -63,11 +60,10 @@ for caso in dump:
     check("totais", caso["totais"]["ufs"] == len({r["uf"] for r in uni}), f"{rot}: UFs")
 
     # funil
-    exe = [r for r in con if r.get("execucao") and
-           any(t in r["execucao"].lower() for t in ("execu", "andamento", "conclu"))]
+    des = [r for r in con if (r.get("valorLiberado") or 0) > 0]
     esperado = [("selecionada", len(sel), sum(valor(r, "selecionado") for r in sel)),
                 ("contratado", len(con), sum(r["valorContratado"] for r in con)),
-                ("execucao", len(exe), sum(r["valorContratado"] for r in exe))]
+                ("desembolso", len(des), sum(r["valorLiberado"] for r in des))]
     for etapa, (ch, q, v) in zip(caso["funil"], esperado):
         check("funil", etapa["chave"] == ch and etapa["q"] == q and quase(etapa["v"], v),
               f"{rot}: funil {ch}: painel={etapa['q']}/{etapa['v']:.2f} esperado={q}/{v:.2f}")
@@ -80,7 +76,8 @@ for caso in dump:
     # dimensões: a soma das linhas tem de fechar com o total do universo
     total_uni = sum(valor(r, f["visao"]) for r in uni)
     for dim, obter in (("regioes", lambda r: r["regiao"]), ("anos", lambda r: r["rotuloAno"]),
-                       ("ufs", lambda r: r["uf"]), ("modos", chave_modo)):
+                       ("ufs", lambda r: r["uf"]), ("modos", chave_modo),
+                       ("faixas", lambda r: r["faixa"])):
         acc = defaultdict(lambda: [0, 0.0])
         for r in uni:
             acc[obter(r)][0] += 1
@@ -98,26 +95,26 @@ for caso in dump:
         check(dim, quase(sum(l["valor"] for l in caso[dim]), total_uni, 0.1),
               f"{rot}: soma de {dim} != total do universo")
 
-    # entregas: somadas pelos registros-âncora do universo
-    if caso["entregas"]:
-        anc = [r for r in uni if r.get("entregas")]
-        check("entregas", caso["entregas"]["empreendimentos"] == len(anc),
-              f"{rot}: nº de empreendimentos com levantamento")
-        for item in caso["entregas"]["itens"]:
-            v = sum(r["entregas"].get(item["chave"], 0) for r in anc)
-            n = sum(1 for r in anc if r["entregas"].get(item["chave"], 0) > 0)
-            check("entregas", quase(item["valor"], v, 0.01) and item["empreendimentos"] == n,
-                  f"{rot}: entrega {item['chave']}: painel={item['valor']} esperado={v}")
-        oae = {i["chave"]: i["valor"] for i in caso["entregas"]["itens"]}.get("oae")
-        comp = sum(r["entregas"].get(k, 0) for r in anc
-                   for k in ("viadutos", "pontes", "outrasOAE"))
-        check("entregas", quase(oae, comp, 0.01), f"{rot}: OAE != viadutos+pontes+outras")
+    # componentes: não aditivos — cada proposta conta em todos os que cita
+    if caso["componentes"]:
+        for item in caso["componentes"]["itens"]:
+            com = [r for r in uni if item["chave"] in (r.get("componentes") or [])]
+            check("componentes", item["propostas"] == len(com) and
+                  quase(item["valor"], sum(valor(r, f["visao"]) for r in com)) and
+                  quase(item["desembolsado"], sum(r.get("valorLiberado") or 0 for r in com)),
+                  f"{rot}: componente {item['chave']}")
+        sem = [r for r in uni if not r.get("componentes")]
+        check("componentes", caso["componentes"]["semDetalhe"]["propostas"] == len(sem) and
+              quase(caso["componentes"]["semDetalhe"]["valor"], sum(valor(r, f["visao"]) for r in sem)),
+              f"{rot}: propostas sem componente")
 
-    mig = [r for r in uni if r["migrado"]]
-    check("migrados", caso["migrados"]["propostas"] == len(mig) and
-          quase(caso["migrados"]["parcela"], sum(r["valorContratado"] for r in mig)) and
-          quase(caso["migrados"]["original"], sum(r["apoio"] for r in mig)),
-          f"{rot}: resumo de migrados")
+    # execução financeira (contratos do recorte; independe da visão)
+    ef, ctd = caso["ef"], sum(r["valorContratado"] for r in con)
+    dsb = sum(r.get("valorLiberado") or 0 for r in con)
+    check("execucaoFinanceira", ef["propostas"] == len(con) and quase(ef["contratado"], ctd) and
+          quase(ef["desembolsado"], dsb) and quase(ef["aDesembolsar"], max(0, ctd - dsb)) and
+          ef["semDesembolso"] == sum(1 for r in con if not (r.get("valorLiberado") or 0) > 0),
+          f"{rot}: execução financeira")
 
 print(f"combinações conferidas: {len(dump)}")
 total = 0

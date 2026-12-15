@@ -67,23 +67,6 @@ except ImportError:
 
 PLANILHA_PADRAO = "dados/projeto_avancar_cidades_INDICADORES.xlsx"
 
-ABA_LISTA = "Lista de Projetos"
-LINHA_CABECALHO = 3
-LINHA_PRIMEIRO_DADO = 4
-
-COLUNAS = {
-    "classificacao":   "Classificação",
-    "tipo":            "Tipo",
-    "uf":              "UF",
-    "municipio":       "Município Principal",
-    "proponente":      "Proponente",
-    "empreendimento":  "Empreendimento",
-    "apoio":           "Apoio",
-    "valorContratado": "Valor contratado",
-    "situacao":        "Situação Contrato",
-    "situacaoExecucao": "Situação da execução",
-}
-
 # Definição da tabela do Radar. A página lê esta lista para montar cabeçalho,
 # filtros por coluna, ordenação e busca. Ordem aqui = ordem na tela.
 #   tipo: "texto" | "moeda" | "numero" | "percentual" | "selo"
@@ -161,24 +144,6 @@ def numero(v):
 # =============================================================================
 #  3. LEITURA
 # =============================================================================
-
-def localizar_colunas(ws):
-    titulos = {}
-    for c in range(1, ws.max_column + 1):
-        t = normalizar(ws.cell(LINHA_CABECALHO, c).value)
-        if t and t not in titulos:
-            titulos[t] = c
-
-    indices = {}
-    for chave, titulo in COLUNAS.items():
-        col = titulos.get(normalizar(titulo))
-        if col:
-            indices[chave] = col
-        else:
-            log("aviso", f"Coluna '{titulo}' não localizada — o campo "
-                         f"'{chave}' sairá vazio.")
-    return indices
-
 
 def extrair(caminho):
     """Propostas do Radar, lidas da BASEDEDADOS pela mesma função que alimenta

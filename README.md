@@ -1,227 +1,154 @@
-# Painel de Monitoramento — Grandes e Médias Cidades (Novo PAC)
+# Painel de Monitoramento — Avançar Cidades – Mobilidade Urbana
 
 Ministério das Cidades · Secretaria Nacional de Mobilidade (SEMOB)
-Versão 1.0 — protótipo para validação interna.
+Versão 1.0 — protótipo para validação interna (15/12/2026).
 
-Painel de acompanhamento das propostas de infraestrutura de transporte público
-do subeixo **Mobilidade Grandes e Médias Cidades** do Novo PAC. Diferente do
-Painel REFROTA, cujo foco era a frota de ônibus, aqui a pergunta central é
-**quanto de metrô, VLT, trem, BRT e corredor cada real contratado entrega**.
+Painel de acompanhamento das propostas do programa **Avançar Cidades –
+Mobilidade Urbana** (financiamento com recursos do FGTS, Pró-Transporte).
+Derivado do Painel Grandes e Médias Cidades: mesma identidade visual,
+arquitetura, assistente, Radar de Propostas, exportação e auditorias, com
+indicadores próprios para um programa de qualificação viária em municípios
+de pequeno e médio porte.
+
+**O que o painel mede.** A base não registra quantitativos físicos (km, m²,
+unidades). Por decisão da SEMOB (15/12/2026), o painel mede o investimento
+pelo **valor**: tipologia, porte (faixa de apoio), componentes citados no
+escopo, conversão em contratação e desembolso.
 
 ---
 
 ## 1. Estrutura do projeto
 
 ```
-painel-gmc/
+painel-avancar-cidades/
 ├── index.html                   Painel principal
 ├── propostas.html               Radar de Propostas (listagem detalhada)
-│
 ├── dados.json                   Base do painel      (gerada)
-├── propostas.json               Base do radar       (gerada)
-│
-├── gerar_dados.py               Excel → dados.json
-├── gerar_propostas.py           Excel → propostas.json
-│
-├── README.md
-├── NOTAS-DE-VERSAO.md           Decisões que precisam de validação
-│
-├── dados/
-│   └── teste_grandes_e_medias.xlsx      Planilha de origem
-│
+├── propostas.json               Base do Radar       (gerada)
+├── gerar_dados.py               Planilha → dados.json
+├── gerar_propostas.py           Planilha → propostas.json
+├── verificar.py                 Vínculo BASEDEDADOS × Classificação
+├── diff_planilhas.py            Diferenças entre duas versões da planilha
+├── diff_painel.py               Diferenças entre dois dados.json
+├── auditoria/                   Auditorias de ponta a ponta (ver LEIA-ME.md)
+├── dados/                       Planilha de referência (fora do Git)
 └── assets/
-    ├── css/
-    │   ├── tokens.css           Cores, tipografia, espaçamento, tema escuro
-    │   └── painel.css           Layout e componentes
-    ├── js/
-    │   ├── nucleo/
-    │   │   ├── formato.js       Formatação (R$, km, %), paleta, utilitários
-    │   │   ├── dados.js         Carregamento, estado dos filtros, agregações
-    │   │   └── dica.js          Sistema único de tooltip
-    │   ├── componentes/
-    │   │   ├── indicadores.js   Cartões do topo
-    │   │   ├── funil.js         Funil de conversão
-    │   │   ├── infraestrutura.js  Entrega por modo (componente central)
-    │   │   ├── graficos.js      Camada sobre o Chart.js
-    │   │   ├── mapa.js          Coroplético por UF
-    │   │   ├── tabelas.js       Tabelas genéricas + exportação CSV
-    │   │   └── exportar.js      PNG, PDF e CSV
-    │   ├── vendor/              Bibliotecas de terceiros (cópia local)
-    │   ├── geo-uf.js            Malha das UFs (ativo de dados)
-    │   ├── dados-embutido.js    Espelho de dados.json      (gerado)
-    │   ├── propostas-embutido.js  Espelho de propostas.json (gerado)
-    │   ├── painel.js            Orquestração do index.html
-    │   └── propostas.js         Orquestração do propostas.html
-    └── img/
+    ├── css/                     tokens.css (paleta gov.br, temas) e painel.css
+    └── js/
+        ├── nucleo/              formato.js, dados.js (cálculo único), dica.js
+        ├── componentes/         indicadores, funil, infraestrutura, gráficos,
+        │                        mapa, tabelas, exportar, assistente
+        ├── vendor/              Chart.js, html2canvas, jsPDF (cópia local)
+        ├── dados-embutido.js    Espelho de dados.json      (gerado)
+        ├── propostas-embutido.js  Espelho de propostas.json (gerado)
+        ├── painel.js            Orquestração do index.html
+        └── propostas.js         Orquestração do propostas.html
 ```
 
-**Princípio de organização.** Dados, estado, cálculo, renderização e interação
-são camadas separadas. Nenhum componente lê a planilha ou a base diretamente:
-todos recebem o resultado de `PG.Dados.calcular()`. Isso é o que permite
-acrescentar um filtro novo e vê-lo se propagar a todos os componentes sem
-alterar componente nenhum.
+Dados, estado, cálculo, renderização e interação são camadas separadas. Todos
+os componentes recebem o resultado de `PG.Dados.calcular()`; o assistente e as
+auditorias usam as mesmas funções.
+
+> **A planilha não vai para o repositório.** O repositório é público e
+> `dados/*.xlsx` está no `.gitignore`. Os arquivos gerados (`dados.json`,
+> `propostas.json` e os `*-embutido.js`) contêm apenas os campos exibidos.
 
 ---
 
 ## 2. Como executar
 
-### Opção A — duplo clique (mais simples)
-
-Abra `index.html` no navegador. Funciona porque os scripts gravam uma cópia da
-base em `assets/js/*-embutido.js`, contornando a restrição de `fetch()` em
-`file://`.
-
-### Opção B — servidor local (recomendado)
+Abra `index.html` no navegador (os dados embutidos dispensam servidor), ou:
 
 ```bash
-cd painel-gmc
-python -m http.server 8000
+python -m http.server 8000      # e acesse http://localhost:8000
 ```
 
-Depois acesse `http://localhost:8000`. Nessa modalidade o painel lê
-`dados.json` diretamente, sempre a versão mais recente.
-
-Não há dependência de internet: as bibliotecas de gráficos e exportação estão
-em `assets/js/vendor/`.
+Publicação: GitHub Pages a partir da branch `main` (raiz do repositório).
 
 ---
 
-## 3. Como atualizar os dados
+## 3. Fonte de dados
 
-```bash
-pip install openpyxl
+Planilha de referência `projeto_avancar_cidades_INDICADORES.xlsx`:
 
-python gerar_dados.py
-python gerar_propostas.py
-```
+| Aba | Papel |
+|---|---|
+| BASEDEDADOS | Cópia da BASE GERAL do BD Novo PAC Unificado (cabeçalho na linha 2). O ETL lê só `Tipo = Avançar Cidades`. |
+| Classificação | Uma linha por proposta, ligada pelo **número da proposta**: tipologia, critério, 9 componentes (Sim/vazio) e situação da classificação. |
+| Dados para Painel | Os mesmos totais por fórmula, com conferência, para bater com o painel. |
+| Lista de Projetos | Consulta no Excel (o Radar lê a BASEDEDADOS). |
+| Qualidade da base, Catálogo de Indicadores, Legenda, Data Sources | Documentação. |
 
-Os dois scripts leem `dados/teste_grandes_e_medias.xlsx` por padrão. Para
-apontar para outro arquivo:
+### Classificação
 
-```bash
-python gerar_dados.py --planilha dados/Dados_GMC_2026.xlsx
-python gerar_propostas.py --planilha dados/Dados_GMC_2026.xlsx
-```
+- **Tipologia** (exclusiva, soma o total): Qualificação viária; Sistema viário
+  estrutural; Qualificação viária e mobilidade ativa; Qualificação viária com
+  estudos e planos; Transporte público coletivo; Estudos, projetos e planos.
+- **Porte** (calculado pelo apoio): Até R$ 10 mi; R$ 10 a 30 mi; R$ 30 a 100
+  mi; Acima de R$ 100 mi. É o seletor “Porte (apoio)” do topo.
+- **Componentes** (não aditivos): pavimentação, drenagem, sinalização,
+  iluminação, obras estruturais, calçadas e acessibilidade, mobilidade ativa,
+  transporte coletivo, estudos e planos.
 
-Cada execução imprime um bloco de conferência com os totais de fechamento, para
-comparação direta com a aba "Dados para Painel", e lista os registros com
-inconsistências. `gerar_propostas.py` ainda compara a listagem com a versão
-anterior e informa o que entrou, o que saiu e o que mudou de situação — apoio à
-conferência semanal.
+Proposta nova sem linha na Classificação recebe classificação automática (as
+mesmas palavras-chave da planilha) e o alerta “classificação automática” para
+validação.
 
 ---
 
-## 4. Da planilha ao painel
+## 4. Rotina de atualização (semanal)
 
-```
-Excel (aba BASEDEDADOS)          Excel (aba Lista de Projetos)
-        │                                    │
-   gerar_dados.py                   gerar_propostas.py
-        │                                    │
-   dados.json  +  dados-embutido.js    propostas.json  +  propostas-embutido.js
-        │                                    │
-    index.html                        propostas.html
-```
+O fluxo é o mesmo do painel Grandes e Médias, com uma etapa a menos (não há
+aba Indicadores de Obra) e uma a mais (classificar propostas novas):
 
-**Duas abas, dois papéis.** `BASEDEDADOS` é a base analítica — uma linha por
-proposta, com modo de transporte, extensão e quantidades. É ela que alimenta os
-indicadores. `Lista de Projetos` é a listagem curada pela equipe, revisada para
-divulgação, e alimenta o Radar. O painel mede; o radar lista.
+1. **BD Unificado** — atualizar a BASE GERAL (rotina já existente).
+2. **Planilha de referência** — colar a BASE GERAL na BASEDEDADOS (a partir da
+   linha 3) e salvar a versão anterior.
+3. **Classificação** — `python verificar.py dados/projeto_avancar_cidades_INDICADORES.xlsx`
+   lista propostas novas sem linha na aba; incluir a linha (número da
+   proposta), tipologia e componentes, com situação “Sugerida” ou “Validada SEMOB”.
+4. **ETL** — `python gerar_dados.py` e `python gerar_propostas.py`. Os dois
+   imprimem a conferência com a aba Dados para Painel.
+5. **Auditorias** — sequência em `auditoria/LEIA-ME.md`.
+6. **Relatório de alterações** — `python diff_planilhas.py <anterior.xlsx> <nova.xlsx>`
+   e `python diff_painel.py <dados_anterior.json> dados.json`.
+7. **Publicação** — commit dos arquivos gerados e push para `main`.
 
-### Onde mexer quando a planilha mudar
+---
 
-Em cada script existe um único bloco a ajustar, no topo do arquivo:
+## 5. Onde mexer
 
-| Script | Bloco | O que controla |
+| Arquivo | Bloco | O que controla |
 |---|---|---|
-| `gerar_dados.py` | `1. MAPEAMENTO DA PLANILHA` | Nome da aba, linha de cabeçalho, nome de cada coluna |
-| `gerar_dados.py` | `2. REGRAS DE NEGÓCIO` | Escopo do consolidado, situação → etapa do funil |
-| `gerar_dados.py` | `3. TEXTOS INSTITUCIONAIS` | Título, subtítulo, resumo executivo, rodapé |
-| `gerar_propostas.py` | `1. MAPEAMENTO DA PLANILHA` | Colunas lidas e colunas exibidas na tabela |
-| `gerar_propostas.py` | `2. REGRAS DE NEGÓCIO` | Agrupamento de situações e legenda |
+| `gerar_dados.py` | 1. MAPEAMENTO | Abas, linhas de cabeçalho, nomes de coluna |
+| `gerar_dados.py` | 2. REGRAS | Escopo, situação → etapa, tipologias, componentes, faixas, alertas |
+| `gerar_dados.py` | 3. TEXTOS | Título, subtítulo, rodapé |
+| `gerar_propostas.py` | 1 e 2 | Colunas do Radar, agrupamento de situações |
+| `assistente.js` | `BASE_CONCEITOS`, `DIMENSOES` | Conceitos e dimensões do assistente |
 
-Os títulos de coluna são comparados sem acento, sem caixa e sem espaços extras
-— pequenas variações de digitação na planilha não quebram a leitura. Coluna não
-encontrada gera aviso; coluna obrigatória ausente interrompe com mensagem clara.
-
-**Para incluir uma coluna nova no Radar**, basta acrescentá-la em `COLUNAS` e um
-item em `COLUNAS_TABELA` de `gerar_propostas.py`. Cabeçalho, ordenação, filtro
-por coluna, busca e exportação passam a considerá-la automaticamente, sem
-alteração de HTML.
+Títulos de coluna são comparados sem acento, caixa ou espaços extras.
 
 ---
 
-## 5. Dados fictícios (mock)
+## 6. Dependências
 
-O projeto tem dois mecanismos de mock, ambos claramente identificados:
-
-1. **`python gerar_dados.py --mock`** — gera `dados.json` com base sintética,
-   marcada com `"mock": true`. O painel exibe uma tarja de aviso no topo.
-2. **`Dados.baseDemonstracao()`** em `assets/js/nucleo/dados.js` — base mínima
-   que só entra em cena se `dados.json` e `dados-embutido.js` falharem, para
-   evitar tela em branco.
-
-Nenhum dos dois se mistura com a lógica de produção. **Na versão atual o painel
-está carregado com os dados reais da planilha**, não com mock.
+Python 3 com `openpyxl`. Navegador sem dependência externa (bibliotecas em
+`assets/js/vendor/`, todas MIT). Auditorias de navegador: Node + Playwright.
 
 ---
 
-## 6. Componentes
+## 7. Conferência da versão 1.0 (base de 15/12/2026)
 
-| Componente | Arquivo | Observações |
+| Indicador | Painel | Planilha (Dados para Painel) |
 |---|---|---|
-| Cartões de indicador | `indicadores.js` | Definidos em uma lista; incluir indicador é acrescentar um item |
-| Entrega por modo | `infraestrutura.js` | Alterna extensão / unidades / investimento; clique filtra o painel |
-| Funil | `funil.js` | Largura proporcional ao quantitativo, com piso de 6% |
-| Gráficos | `graficos.js` | Chart.js; atualiza em vez de recriar; avisa se a biblioteca faltar |
-| Mapa | `mapa.js` | SVG próprio, sem biblioteca de mapas |
-| Tabelas | `tabelas.js` | Uma função genérica dirigida por definição de colunas |
-| Tooltip | `nucleo/dica.js` | Um só elemento para todos os componentes, com suporte a teclado |
-| Exportação | `exportar.js` | PNG, PDF e CSV do recorte filtrado |
+| Propostas selecionadas | 58 | 58 |
+| Apoio selecionado | R$ 4.353.654.200,95 | idem |
+| Propostas contratadas | 30 | 30 |
+| Valor contratado | R$ 1.100.087.174,33 | idem |
+| Valor desembolsado | R$ 228.484.934,47 | idem |
+| Municípios / UFs | 44 / 9 | 44 / 9 |
 
-### Filtros
-
-Modalidade (cenário), visão (contratado / selecionado), ano da portaria, região
-e modo de transporte. Todos recalculam todos os componentes. O filtro de modo
-também é acionado clicando em uma linha do bloco de infraestrutura.
-
-### Tema claro e escuro
-
-Estruturado em variáveis CSS (`tokens.css`), alternável pelo botão do
-cabeçalho, com respeito à preferência do sistema e memória entre sessões.
-
----
-
-## 7. Dependências
-
-**Python** — apenas `openpyxl`:
-
-```bash
-pip install openpyxl
-```
-
-**Navegador** — nenhuma dependência externa em tempo de execução. As
-bibliotecas estão em `assets/js/vendor/` (Chart.js 4.4.1, html2canvas 1.4.1,
-jsPDF 2.5.1, todas MIT). Para atualizar versões, ver
-`assets/js/vendor/LEIA-ME.txt`.
-
----
-
-## 8. Conferência da versão 1.0
-
-Os totais produzidos pelo pipeline foram comparados com a aba "Dados para
-Painel" da planilha e fecham exatamente:
-
-| Indicador | Painel | Planilha |
-|---|---|---|
-| Propostas contratadas | 118 | 118 |
-| Valor contratado | R$ 18.064.550.706,01 | idem |
-| Propostas selecionadas | 139 | 139 |
-| Valor selecionado | R$ 34.329.680.981,89 | idem |
-
-Também conferem, linha a linha: distribuição por região, por ano de portaria,
-por fonte de recursos, por agente financeiro, por UF e a tabela de
-subcategorias por modo de transporte.
-
-As decisões metodológicas que sustentam esses números estão em
-`NOTAS-DE-VERSAO.md` e precisam de validação antes de qualquer divulgação.
+Auditorias executadas sem divergência: ETL × planilha (58 registros), cálculo
+× independente (390 combinações de filtros), tela (60 detalhes), CSV e Radar,
+assistente (7.600 perguntas e 34 conferências pela interface), unidade em
+bilhões e responsividade.

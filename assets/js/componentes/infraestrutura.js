@@ -195,8 +195,6 @@ window.PG = window.PG || {};
 
   function atualizarNotas(resultado, filtros) {
     var nota = document.getElementById('infraNota');
-    var aviso = document.getElementById('infraAvisoMigrado');
-    if (aviso) { aviso.classList.add('oculto'); aviso.innerHTML = ''; }
     if (!nota) return;
     if (filtros.metricaInfra === 'componentes') {
       var c = resultado.componentes;

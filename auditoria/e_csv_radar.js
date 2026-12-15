@@ -50,29 +50,27 @@ function fmtBi(v) {
   else {
     const linhas = parseCSV(csv);
     const cab = linhas[0];
-    ['Tipologia', 'Corredores/BRT (km)', 'Veículos', 'Migrado Novo PAC'].forEach(c => {
+    ['Proposta', 'Tipologia', 'Porte (faixa de apoio)', 'Componentes citados', 'Desembolsado (R$)',
+     'Valor considerado (R$)'].forEach(c => {
       if (!cab.includes(c)) problemas.push(`CSV sem a coluna "${c}"`);
     });
     const r = await p.evaluate(() => {
       const res = PG.Dados.calcular(PG.Estado.valores);
       return { recorte: res.universo.length,
                valor: res.totaisSelecionado.valor,
-               veiculos: res.entregas.porChave.veiculos.valor,
-               corredor: res.entregas.porChave.corredorKm.valor };
+               desembolsado: res.universo.reduce((a, x) => a + (x.valorLiberado || 0), 0) };
     });
     if (linhas.length - 1 !== r.recorte) {
       problemas.push(`CSV com ${linhas.length - 1} linhas != ${r.recorte} do recorte`);
     }
-    const iv = cab.indexOf('Veículos'), ic = cab.indexOf('Corredores/BRT (km)');
+    const idesemb = cab.indexOf('Desembolsado (R$)');
     const ivalor = cab.indexOf('Valor considerado (R$)');
     const corpo = linhas.slice(1);
     const soma = (i) => corpo.reduce((a, l) => a + (parseFloat(String(l[i]).replace(',', '.')) || 0), 0);
-    if (Math.abs(soma(iv) - r.veiculos) > 0.01) {
-      problemas.push(`CSV: veículos ${soma(iv)} != ${r.veiculos}`);
+    if (Math.abs(soma(idesemb) - r.desembolsado) > 1) {
+      problemas.push(`CSV: desembolsado ${soma(idesemb)} != ${r.desembolsado}`);
     }
-    if (Math.abs(soma(ic) - r.corredor) > 0.05) {
-      problemas.push(`CSV: corredores ${soma(ic)} != ${r.corredor}`);
-    }
+    if (/f[ií]sic/i.test(csv)) problemas.push('CSV menciona avanço físico');
     if (Math.abs(soma(ivalor) - r.valor) > 1) {
       problemas.push(`CSV: valor considerado ${soma(ivalor)} != ${r.valor}`);
     }
@@ -86,12 +84,13 @@ function fmtBi(v) {
 
   const radar = await q.evaluate(() => {
     const base = window.DADOS_PROPOSTAS;
-    const apoio = base.propostas.reduce((a, p) => a + (p.migrado ? p.valorContratado : p.apoio), 0);
+    const apoio = base.propostas.reduce((a, p) => a + p.apoio, 0);
     const contratado = base.propostas.reduce((a, p) => a + p.valorContratado, 0);
     const cartoes = Array.from(document.querySelectorAll('#resumoCards .indicador'))
       .map(e => e.innerText.replace(/\s+/g, ' ').trim());
     return {
       total: base.propostas.length, apoio, contratado, cartoes,
+      grupos: new Set(base.propostas.map(p => p.grupo)).size,
       rodape: document.getElementById('contagemResultados').innerText.replace(/\s+/g, ' '),
       selos: Array.from(document.querySelectorAll('tbody .selo')).map(e => e.textContent.trim()),
       colunas: Array.from(document.querySelectorAll('thead th')).map(e => e.textContent.trim())
@@ -103,8 +102,7 @@ function fmtBi(v) {
   const painel = JSON.parse(fs.readFileSync(process.argv[2] + '/dados.json', 'utf8'));
   const universo = painel.registros.filter(r => r.noEscopo &&
     ['contratado', 'aContratar', 'desistencia'].includes(r.etapa));
-  const selPainel = universo.reduce((a, r) =>
-    a + (r.tipo === 'Migrado Novo PAC' ? r.valorContratado : r.apoio), 0);
+  const selPainel = universo.reduce((a, r) => a + r.apoio, 0);
   const conPainel = universo.filter(r => r.etapa === 'contratado')
     .reduce((a, r) => a + (r.valorContratado || 0), 0);
   if (radar.total !== universo.length) {
@@ -117,13 +115,17 @@ function fmtBi(v) {
     problemas.push(`Radar x painel (contratado): ${radar.contratado.toFixed(2)} x ${conPainel.toFixed(2)}`);
   }
   if (radar.selos.includes('Habilitados')) problemas.push('Radar: selo "Habilitados" ainda presente');
-  if (!radar.colunas.some(c => /Migrado/.test(c))) problemas.push('Radar: sem a coluna Migrado');
+  ['Tipologia', 'Porte', 'Desembolsado'].forEach(c => {
+    if (!radar.colunas.some(t => t.indexOf(c) >= 0)) problemas.push('Radar: sem a coluna ' + c);
+  });
+  if (radar.colunas.some(c => /Migrado|f[ií]sic/i.test(c))) problemas.push('Radar: coluna herdada do painel G&M');
   const esperadoRodape = fmtBi(radar.apoio);
   if (radar.rodape.indexOf(esperadoRodape) < 0) {
     problemas.push(`Radar: rodapé sem o total ${esperadoRodape} — ` + radar.rodape);
   }
-  if (radar.cartoes.length !== 3) {
-    problemas.push('Radar: ' + radar.cartoes.length + ' cartões (esperado 3)');
+  // Um cartão por grupo presente na base (Contratados, A contratar, Desistências).
+  if (radar.cartoes.length !== radar.grupos) {
+    problemas.push('Radar: ' + radar.cartoes.length + ' cartões (esperado ' + radar.grupos + ')');
   }
 
   console.log(problemas.length ? problemas.join('\n') : 'CSV e Radar: nenhuma divergência.');

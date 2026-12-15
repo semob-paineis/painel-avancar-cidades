@@ -51,12 +51,13 @@ const num = t => { const m = String(t).replace(/\./g, '').replace(',', '.').matc
   // ----- 1) "Aplicar este recorte" ------------------------------------------------
   const casos = [
     ['Quanto foi contratado em SP?', 'valor'], ['Quanto de investimento selecionado no Nordeste?', 'valor'],
-    ['Quanto foi para metrô e trens em SP?', 'valor'], ['Quanto foi em 2024?', 'valor'],
-    ['Resumo dos Migrados', 'resumo'], ['Resumo da Bahia', 'resumo'], ['Resumo de BRT contratado', 'resumo'],
-    ['Quanto foi para BRT no Ceará?', 'valor'], ['Resumo do Centro-Oeste em 2025', 'resumo'],
-    ['Quanto de investimento dos Governadores?', 'valor'], ['Resumo de mobilidade ativa', 'resumo'],
-    ['Quanto foi para estudos e projetos?', 'valor'], ['Quanto foi para VLT?', 'valor'],
-    ['Quantas propostas em MG contratadas?', 'contagem'], ['Resumo do Rio de Janeiro', 'resumo']
+    ['Quanto foi para qualificação viária em SP?', 'valor'], ['Quanto foi em 2024?', 'valor'],
+    ['Resumo das propostas acima de R$ 100 milhões', 'resumo'], ['Resumo de Santa Catarina', 'resumo'],
+    ['Resumo de sistema viário estrutural contratado', 'resumo'],
+    ['Quanto foi para mobilidade ativa em MG?', 'valor'], ['Resumo do Centro-Oeste em 2025', 'resumo'],
+    ['Quanto de investimento nas propostas de até R$ 10 milhões?', 'valor'], ['Resumo de mobilidade ativa', 'resumo'],
+    ['Quanto foi para estudos e planos?', 'valor'], ['Quanto de investimento no Sul?', 'valor'],
+    ['Quantas propostas em MS contratadas?', 'contagem'], ['Resumo do Paraná', 'resumo']
   ];
   for (const [q, tipo] of casos) {
     // volta ao estado inicial entre casos
@@ -84,63 +85,56 @@ const num = t => { const m = String(t).replace(/\./g, '').replace(',', '.').matc
     if (tipo !== 'contagem' && c.investimento.valor !== valorResp) falhas.push(`[${q}] resposta ${valorResp} x cartão ${c.investimento.valor}`);
     if (resp.itens ? resp.itens[0].propostas !== undefined && tipo === 'contagem' && c.investimento.apoio !== `${resp.itens[0].propostas} propostas` : false) falhas.push(`[${q}] contagem diverge do cartão`);
     if (tipo === 'resumo') {
-      if (num(c.extensao.valor) !== Math.round(resp.extensaoKm * 10) / 10 && c.extensao.valor !== await p.evaluate(v => PG.Formato.decimal(v, 1), resp.extensaoKm)) falhas.push(`[${q}] extensão ${c.extensao.valor} x ${resp.extensaoKm}`);
-      if (num(c.unidades.valor) !== resp.materialRodante) falhas.push(`[${q}] material rodante ${c.unidades.valor} x ${resp.materialRodante}`);
+      const desemb = await p.evaluate(v => PG.Formato.moedaCurta(v), resp.desembolsado);
+      if (c.desembolso.valor !== desemb) falhas.push(`[${q}] desembolsado ${c.desembolso.valor} x ${desemb}`);
+      const contra = await p.evaluate(v => PG.Formato.moedaCurta(v), resp.contrapartida);
+      if (c.contrapartida.valor !== contra) falhas.push(`[${q}] contrapartida ${c.contrapartida.valor} x ${contra}`);
       if (num(c.alcance.valor) !== resp.municipios) falhas.push(`[${q}] municípios ${c.alcance.valor} x ${resp.municipios}`);
     }
     verificados++;
   }
 
-  // ----- 2) "Ver os empreendimentos no painel" ----------------------------------------
-  const ent = ['Por que há 60 veículos?', 'Quantos km de trilhos?', 'Quantas estações em SP?', 'Quantos OAE?', 'Quantos abrigos no Nordeste?',
-    'Quantas passarelas?', 'Quantos veículos em metrô e trens?', 'Quantos km de corredores contratados?', 'Quantos terminais?', 'Quantos ITS?', 'Quantas estações em 2024?', 'Quantos km de ciclovias?', 'Quantas pontes?'];
-  for (const q of ent) {
+  // ----- 2) "Ver as propostas no painel" (componentes) ---------------------------------
+  const comp = ['Quantas propostas citam drenagem?', 'Quanto foi para pavimentação?', 'Quantas propostas citam calçadas em MG?',
+    'Quantas propostas citam ciclovia?', 'Quantas propostas citam sinalização no Sul?', 'Quanto foi para iluminação?',
+    'Quantas propostas citam drenagem contratadas?', 'Quantas propostas citam estudos?'];
+  for (const q of comp) {
     await reset();
     const r = await perguntar(q);
     const fatos = await p.evaluate(q => PG.Assistente.responder(q).fatos, q);
-    const bt = r.botoes.find(x => /empreendimentos no painel/.test(x));
-    if (!bt) { falhas.push(`[${q}] sem botão de empreendimentos`); continue; }
+    if (fatos.tipo !== 'componente') { falhas.push(`[${q}] veio ${fatos.tipo}`); continue; }
+    const bt = r.botoes.find(x => /propostas no painel/.test(x));
+    if (!bt) { falhas.push(`[${q}] sem botão "Ver as propostas no painel"`); continue; }
     await clicar(bt);
     const det = await p.evaluate(() => {
       const d = document.querySelector('#infraestrutura .infra__detalhe');
       if (!d) return null;
-      const linhas = Array.from(d.querySelectorAll('tbody tr')).map(tr => tr.lastChild.textContent);
-      return { titulo: d.querySelector('.infra__detalhe__titulo').textContent, linhas, total: d.querySelector('tfoot td.n').textContent,
-               linhaMetrica: document.querySelector('#infraestrutura .infra__linha.esta-aberto .infra__metrica').textContent };
+      return { linhas: d.querySelectorAll('tbody tr').length, total: d.querySelector('tfoot td.n').textContent };
     });
     if (!det) { falhas.push(`[${q}] detalhe não abriu`); continue; }
-    const soma = det.linhas.reduce((a, t) => a + num(t), 0);
-    const fa = fatos.itens[0]; const alvoChave = fa.chave;
-    // pontes/viadutos: o detalhe abre a linha de OAE (pai); só conferimos o pai
-    const esperado = (alvoChave === 'pontes' || alvoChave === 'viadutos') ? null : fa.total;
-    if (esperado !== null) {
-      if (Math.abs(num(det.total) - esperado) > 0.051) falhas.push(`[${q}] total da lista ${det.total} x resposta ${esperado}`);
-      if (Math.abs(soma - esperado) > 0.05 * det.linhas.length + 0.01) falhas.push(`[${q}] soma das linhas ${soma} x resposta ${esperado}`);
-      if (Math.abs(num(det.linhaMetrica) - esperado) > 0.051) falhas.push(`[${q}] linha do painel ${det.linhaMetrica} x resposta ${esperado}`);
-    } else if (!/OAE/.test(det.titulo)) falhas.push(`[${q}] detalhe de OAE não abriu`);
-    // as linhas listadas na resposta existem na lista
+    const ie = fatos.itens[0].itens[0];
+    const totalResp = await p.evaluate(v => PG.Formato.moedaCurta(v), ie.valor);
+    if (det.linhas !== ie.propostas) falhas.push(`[${q}] ${det.linhas} propostas na lista x ${ie.propostas} na resposta`);
+    if (det.total !== totalResp) falhas.push(`[${q}] total da lista ${det.total} x resposta ${totalResp}`);
     verificados++;
   }
 
   // ----- 3) "Ver propostas desta seleção" e demais botões ----------------------------
   await reset();
-  let r = await perguntar('Quantos veículos em metrô e trens?');
+  let r = await perguntar('Quanto já foi desembolsado em SC?');
   await clicar('Ver propostas desta seleção');
   const prop = await p.evaluate(() => {
     const corpo = document.getElementById('propostasSelecaoCorpo');
-    const linhas = Array.from(corpo.querySelectorAll('tbody tr')).map(tr => tr.innerText);
-    return { aberto: !corpo.classList.contains('oculto'), n: linhas.length, veiculos: linhas.filter(t => /veículos/.test(t)).map(t => (t.match(/(\d+) veículos/) || [])[1]) };
+    const tds = corpo.querySelectorAll('tfoot td');
+    return { aberto: !corpo.classList.contains('oculto'), desembolsado: tds.length ? tds[tds.length - 1].textContent.trim() : null };
   });
   if (!prop.aberto) falhas.push('propostas desta seleção não abriu');
-  const somaVeic = prop.veiculos.reduce((a, x) => a + Number(x), 0);
-  const fatosVeic = await p.evaluate(() => PG.Assistente.responder('Quantos veículos em metrô e trens?').fatos.itens[0].total);
-  if (somaVeic !== fatosVeic || somaVeic !== 60) falhas.push(`veículos em "Propostas desta seleção": soma ${somaVeic} x resposta ${fatosVeic} x 60`);
+  const fatosDes = await p.evaluate(() => PG.Formato.moedaCurta(PG.Assistente.responder('Quanto já foi desembolsado em SC?').fatos.desembolsado));
+  if (prop.desembolsado !== fatosDes) falhas.push(`desembolsado em "Propostas desta seleção": ${prop.desembolsado} x resposta ${fatosDes}`);
 
-  for (const [q, botao] of [['O que é Migrado Novo PAC?', 'Ver só os Migrados'], ['Como conferir um número?', 'Ver “Como ler este painel”'], ['Como funciona o filtro?', 'Limpar filtros'], ['O que é o funil?', 'Ir ao funil']]) {
+  for (const [q, botao] of [['O que é desembolso?', 'Ir a “Execução financeira”'], ['Como conferir um número?', 'Ver “Como ler este painel”'], ['Como funciona o filtro?', 'Limpar filtros'], ['O que é o funil?', 'Ir ao funil']]) {
     await perguntar(q); await clicar(botao); verificados++;
   }
-  const t = await filtrosTela();
-  // último botão: "Ir ao funil" não muda filtros; antes, 'Ver só os Migrados' mudou — 'Limpar filtros' não mexe no cenário
   const comoLerAberto = await p.$eval('#comoLerCorpo', e => !e.classList.contains('oculto'));
   if (!comoLerAberto) falhas.push('botão "Ver Como ler este painel" não abriu o bloco');
 
@@ -149,7 +143,7 @@ const num = t => { const m = String(t).replace(/\./g, '').replace(',', '.').matc
   for (const [q, filtro] of [['quais as maiores propostas?', null],
                              ['quais as maiores propostas em SP?', { uf: 'SP' }],
                              ['quais as maiores propostas contratadas?', { visao: 'contratado' }],
-                             ['quais as maiores propostas de metrô e trens?', { modo: 'Metrô e trens' }]]) {
+                             ['quais as maiores propostas de qualificação viária?', { modo: 'Qualificação viária' }]]) {
     await reset();
     r = await perguntar(q);
     const fatos = await p.evaluate(q => PG.Assistente.responder(q).fatos, q);
@@ -164,10 +158,11 @@ const num = t => { const m = String(t).replace(/\./g, '').replace(',', '.').matc
       const c = document.getElementById('propostasSelecaoCorpo');
       const trs = Array.from(c.querySelectorAll('tbody tr'));
       const cel = tr => Array.from(tr.querySelectorAll('td')).map(td => td.textContent.trim());
+      // Colunas: ..., Situação, Valor (visão), Desembolsado — o valor é a penúltima.
       return { linhas: trs.length, primeira: trs.length ? cel(trs[0]) : null,
                total: (function () {
                  const tds = c.querySelectorAll('tfoot td');
-                 return tds.length ? tds[tds.length - 1].textContent.trim() : null;
+                 return tds.length > 1 ? tds[tds.length - 2].textContent.trim() : null;
                })() };
     });
     if (filtro) {
@@ -178,20 +173,20 @@ const num = t => { const m = String(t).replace(/\./g, '').replace(',', '.').matc
     const topo = await p.evaluate(v => PG.Formato.moedaCurta(v), fatos.linhas[0].valor);
     const totalFmt = await p.evaluate(v => PG.Formato.moedaCurta(v), fatos.total);
     if (!tabela.primeira) { falhas.push(`[${q}] tabela vazia`); continue; }
-    if (tabela.primeira[tabela.primeira.length - 1] !== topo)
-      falhas.push(`[${q}] 1ª linha da tabela ${tabela.primeira[tabela.primeira.length - 1]} x assistente ${topo}`);
+    if (tabela.primeira[tabela.primeira.length - 2] !== topo)
+      falhas.push(`[${q}] 1ª linha da tabela ${tabela.primeira[tabela.primeira.length - 2]} x assistente ${topo}`);
     if (tabela.total !== totalFmt) falhas.push(`[${q}] total da tabela ${tabela.total} x assistente ${totalFmt}`);
     const nomeAssistente = fatos.linhas[0].chave.replace(/…$/, '');
-    const nomeTabela = tabela.primeira[6] || '';
+    const nomeTabela = tabela.primeira[4] || '';
     if (nomeTabela.indexOf(nomeAssistente.slice(0, 30)) < 0)
       falhas.push(`[${q}] empreendimento da 1ª linha: "${nomeTabela.slice(0, 40)}" x "${nomeAssistente.slice(0, 40)}"`);
     verificados++;
   }
 
   // ----- 3c) ficha de uma proposta --------------------------------------------------
-  for (const [q, uf, proposta] of [['Me fale sobre a proposta 8654/2024', 'BA', '8654/2024'],
-                                   ['proposta 56000001868/2023', 'DF', '56000001868/2023'],
-                                   ['detalhes do ID Governa 4575', 'SP', null]]) {
+  for (const [q, uf, proposta] of [['Me fale sobre a proposta 424521211/2021', 'MS', '424521211/2021'],
+                                   ['proposta 447720208/2025', 'SP', '447720208/2025'],
+                                   ['detalhes do contrato 061530620', 'SC', '425220212/2021']]) {
     await reset();
     r = await perguntar(q);
     const fatos = await p.evaluate(q => PG.Assistente.responder(q).fatos, q);

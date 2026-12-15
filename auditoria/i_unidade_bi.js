@@ -11,6 +11,10 @@ const PROIBIDO = [
   /\d+,\d\s*bi\b/,                                                // 1 casa: 17,0 bi
   /\b\d+\s*bi\b(?<!,\d\d\s*bi)/                                     // sem casas: 2 bi
 ];
+// Rótulos das faixas de porte ("Até R$ 10 mi", "R$ 10 a 30 mi"...) são nomes de
+// categoria, não valores exibidos: saem da linha antes da varredura.
+const FAIXA = /(Até |Acima de )?R\$ \d+( a \d+)? mi\b/g;
+const semFaixa = l => l.replace(FAIXA, '');
 (async () => {
   const base = process.argv[2];
   const b = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium', args: ['--allow-file-access-from-files'] });
@@ -21,7 +25,7 @@ const PROIBIDO = [
     // Textos que explicam a conversão citam milhões de propósito ("R$ 0,965 bi
     // são R$ 965 milhões") — não são valores exibidos.
     t.split('\n').filter(l => !/bilh(ões|oes)/i.test(l)).forEach(l => PROIBIDO.forEach(re => {
-      if (re.test(l)) achados.push(`[${onde}] ${l.trim().slice(0, 120)}`);
+      if (re.test(semFaixa(l))) achados.push(`[${onde}] ${l.trim().slice(0, 120)}`);
     }));
   };
   // ---- painel
@@ -29,7 +33,7 @@ const PROIBIDO = [
   await p.goto('file://' + base + '/index.html');
   await p.waitForSelector('#indicadores .indicador'); await p.waitForTimeout(800);
   await p.evaluate(() => { ['btnAlternarPropostasSelecao', 'btnAlternarComoLer'].forEach(id => document.getElementById(id).click()); });
-  for (const aba of ['entregas', 'km', 'unidades', 'valor']) {
+  for (const aba of ['valor', 'faixa', 'componentes']) {
     await p.click(`#metricaInfra button[data-valor="${aba}"]`); await p.waitForTimeout(250);
     await varrer(p, 'painel aba ' + aba);
   }
@@ -38,19 +42,19 @@ const PROIBIDO = [
   for (const el of alvos.slice(0, 60)) {
     try { await el.hover({ timeout: 800 }); await p.waitForTimeout(60);
       const d = await p.evaluate(() => { const x = document.querySelector('.dica.visivel'); return x ? x.innerText : ''; });
-      d.split('\n').forEach(l => PROIBIDO.forEach(re => { if (re.test(l)) achados.push('[dica] ' + l.trim()); }));
+      d.split('\n').forEach(l => PROIBIDO.forEach(re => { if (re.test(semFaixa(l))) achados.push('[dica] ' + l.trim()); }));
     } catch (e) {}
   }
   // cenários
-  for (const c of ['Migrado Novo PAC', 'Governadores']) {
+  for (const c of ['Até R$ 10 mi', 'Acima de R$ 100 mi']) {
     await p.click(`#filtroCenario button[data-valor="${c}"]`); await p.waitForTimeout(300);
-    await varrer(p, 'cenário ' + c);
+    await varrer(p, 'porte ' + c);
   }
   // assistente
   await p.click('#assistenteFab');
   for (const q of ['Resumo do que estou vendo', 'Qual a proposta de maior investimento?', 'quais as menores propostas?',
-                   'Quanto foi selecionado e contratado em SP?', 'O que é Migrado Novo PAC?', 'Qual a conversão em contratação?',
-                   'Me fale sobre a proposta 8654/2024', 'quais os maiores proponentes?', 'Qual UF recebeu mais investimento?']) {
+                   'Quanto foi selecionado e contratado em SP?', 'Quanto já foi desembolsado?', 'Qual a conversão em contratação?',
+                   'Me fale sobre a proposta 424521211/2021', 'Quantas propostas citam drenagem?', 'quais os maiores proponentes?', 'Qual UF recebeu mais investimento?']) {
     await p.fill('#assistenteCampo', q); await p.press('#assistenteCampo', 'Enter'); await p.waitForTimeout(150);
   }
   await varrer(p, 'assistente');
@@ -64,7 +68,7 @@ const PROIBIDO = [
   for (const el of linhas.slice(0, 10)) {
     try { await el.hover({ timeout: 800 }); await r.waitForTimeout(60);
       const d = await r.evaluate(() => { const x = document.querySelector('.dica.visivel'); return x ? x.innerText : ''; });
-      d.split('\n').forEach(l => PROIBIDO.forEach(re => { if (re.test(l)) achados.push('[dica Radar] ' + l.trim()); }));
+      d.split('\n').forEach(l => PROIBIDO.forEach(re => { if (re.test(semFaixa(l))) achados.push('[dica Radar] ' + l.trim()); }));
     } catch (e) {}
   }
   const cab = await r.evaluate(() => Array.from(document.querySelectorAll('#cabecalhoTabela th')).map(t => t.innerText.trim()).filter(t => /R\$/.test(t)));

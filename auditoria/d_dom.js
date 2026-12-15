@@ -1,7 +1,8 @@
 /* AUDITORIA (d): confere o que está DESENHADO na tela contra o que
    PG.Dados.calcular() devolve, em várias combinações de filtros e nas
-   quatro abas do bloco de entregas. Também abre o detalhe de cada
-   indicador e confere a soma da lista de empreendimentos. */
+   três abas do bloco "O que o investimento entrega" (tipologia, porte e
+   componente). Também abre o detalhe de cada componente e confere a soma
+   da lista de propostas. */
 const { chromium } = require('playwright');
 
 const num = t => {
@@ -21,13 +22,14 @@ const num = t => {
   const combos = [
     { cenario: 'Consolidado', visao: 'selecionado' },
     { cenario: 'Consolidado', visao: 'contratado' },
-    { cenario: 'Migrado Novo PAC', visao: 'selecionado' },
-    { cenario: 'Governadores', visao: 'selecionado' },
-    { cenario: 'Consolidado', visao: 'selecionado', regiao: 'Nordeste' },
+    { cenario: 'Acima de R$ 100 mi', visao: 'selecionado' },
+    { cenario: 'Até R$ 10 mi', visao: 'contratado' },
+    { cenario: 'Consolidado', visao: 'selecionado', regiao: 'Sul' },
     { cenario: 'Consolidado', visao: 'selecionado', uf: 'SP' },
-    { cenario: 'Consolidado', visao: 'selecionado', modo: 'Metrô e trens' },
-    { cenario: 'Consolidado', visao: 'contratado', modo: 'BRT e corredores de ônibus' },
-    { cenario: 'Consolidado', visao: 'selecionado', ano: '2024' }
+    { cenario: 'Consolidado', visao: 'contratado', uf: 'SC' },
+    { cenario: 'Consolidado', visao: 'selecionado', modo: 'Qualificação viária' },
+    { cenario: 'Consolidado', visao: 'contratado', modo: 'Sistema viário estrutural' },
+    { cenario: 'Consolidado', visao: 'selecionado', modo: 'Qualificação viária e mobilidade ativa' }
   ];
 
   for (const c of combos) {
@@ -35,7 +37,7 @@ const num = t => {
     await p.evaluate(f => {
       PG.Estado.definirVarios(Object.assign(
         { cenario: 'Consolidado', visao: 'selecionado', ano: 'todos',
-          regiao: 'todas', uf: 'todas', modo: 'todos', metricaInfra: 'entregas' }, f));
+          regiao: 'todas', uf: 'todas', modo: 'todos', metricaInfra: 'valor' }, f));
     }, c);
     await p.waitForTimeout(350);
 
@@ -51,8 +53,9 @@ const num = t => {
         municipios: res.totais.municipios, ufs: res.totais.ufs,
         universo: res.universo.length,
         funil: res.funil.etapas.map(e => [e.quantidade, e.valor]),
-        entregas: res.entregas.itens.filter(i => i.valor > 0)
-          .map(i => [i.rotulo, i.valor, i.unidade, i.chave]),
+        componentes: res.componentes.itens.filter(i => i.propostas > 0)
+          .map(i => [i.rotulo, i.valor, i.propostas]),
+        faixas: res.faixas.filter(l => l.valor > 0).map(l => [l.chave, l.valor]),
         modos: res.modos.map(m => [m.chave, m.valor])
       };
     });
@@ -97,44 +100,39 @@ const num = t => {
       problemas.push(`${rot}: funil etapa 1 = ${funil[0]} esperado ${r.funil[0][0]}`);
     }
 
-    // --- abas do bloco de entregas ---------------------------------------
-    for (const [aba, filtro] of [['Todas as entregas', null], ['Extensão', 'km'],
-                                 ['Unidades', 'un.'], ['Investimento', 'valor']]) {
-      await p.click(`#metricaInfra >> text=${aba}`);
+    // --- abas do bloco "O que o investimento entrega" --------------------
+    for (const [aba, esperado] of [['valor', r.modos.filter(m => m[1] > 0)], ['faixa', r.faixas],
+                                   ['componentes', r.componentes]]) {
+      await p.click(`#metricaInfra button[data-valor="${aba}"]`);
       await p.waitForTimeout(250);
-      const linhas = await p.$$eval('.infra__linha',
+      const linhas = await p.$$eval('#infraestrutura .infra__linha',
         els => els.map(e => ({
           nome: e.querySelector('.infra__nome').textContent.trim(),
           metrica: e.querySelector('.infra__metrica').textContent.trim()
         })));
-      if (filtro === 'valor') {
-        const esperado = r.modos.filter(m => m[1] > 0).length;
-        if (linhas.length !== esperado) {
-          problemas.push(`${rot}/${aba}: ${linhas.length} linhas != ${esperado} tipologias`);
-        }
-      } else {
-        const esperado = r.entregas.filter(e => !filtro || e[2] === filtro);
-        if (linhas.length !== esperado.length) {
-          problemas.push(`${rot}/${aba}: ${linhas.length} linhas != ${esperado.length}`);
-          continue;
-        }
-        esperado.forEach((e, i) => {
-          const mostrado = num(linhas[i].metrica);
-          const alvo = e[2] === 'km' ? Math.round(e[1] * 10) / 10 : e[1];
-          if (Math.abs(mostrado - alvo) > 0.051) {
-            problemas.push(`${rot}/${aba}: ${e[0]} mostrado ${mostrado} != ${alvo}`);
-          }
-        });
+      if (linhas.length !== esperado.length) {
+        problemas.push(`${rot}/${aba}: ${linhas.length} linhas != ${esperado.length}`);
+        continue;
       }
+      const porNome = {}; esperado.forEach(e => { porNome[e[0]] = e; });
+      linhas.forEach(l => {
+        const e = porNome[l.nome];
+        if (!e) { problemas.push(`${rot}/${aba}: linha inesperada ${l.nome}`); return; }
+        const mBi = l.metrica.match(/([\d.,]+)\s*bi/);
+        const mostrado = mBi ? num(mBi[1]) : num(l.metrica), alvo = Math.round(e[1] / 1e7) / 100;
+        if (Math.abs(mostrado - alvo) > 0.011 && !(alvo < 0.01 && mostrado <= 0.01)) {
+          problemas.push(`${rot}/${aba}: ${l.nome} mostrado ${mostrado} != ${alvo} bi`);
+        }
+      });
     }
 
     // --- detalhe (rastreabilidade): soma da lista = número da linha ------
-    await p.click('#metricaInfra >> text=Todas as entregas');
+    await p.click('#metricaInfra button[data-valor="componentes"]');
     await p.waitForTimeout(250);
-    const qtd = await p.$$eval('.infra__linha--abrivel', e => e.length);
+    const qtd = await p.$$eval('#infraestrutura .infra__linha--abrivel', e => e.length);
     for (let i = 0; i < qtd; i++) {
       const res = await p.evaluate(async (idx) => {
-        const linhas = document.querySelectorAll('.infra__linha--abrivel');
+        const linhas = document.querySelectorAll('#infraestrutura .infra__linha--abrivel');
         const el = linhas[idx];
         const nome = el.querySelector('.infra__nome').textContent.trim();
         el.click();
@@ -149,9 +147,13 @@ const num = t => {
       }, i);
       if (res.erro) { problemas.push(`${rot}: ${res.nome}: ${res.erro}`); continue; }
       detalhes++;
-      const soma = res.corpo.reduce((a, l) => a + num(l[5]), 0);
+      const e = r.componentes.find(c => c[0] === res.nome);
+      if (e && res.corpo.length !== e[2]) {
+        problemas.push(`${rot}: detalhe de ${res.nome}: ${res.corpo.length} linhas != ${e[2]} propostas`);
+      }
+      const soma = res.corpo.reduce((a, l) => a + num(l[4]), 0);
       const total = num(res.rodape);
-      if (Math.abs(soma - total) > 0.11) {
+      if (Math.abs(soma - total) > 0.005 * res.corpo.length + 0.011) {
         problemas.push(`${rot}: detalhe de ${res.nome}: soma ${soma.toFixed(2)} != total ${total}`);
       }
       const semProposta = res.corpo.filter(l => !l[2] || l[2] === '—').length;

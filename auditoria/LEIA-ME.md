@@ -1,18 +1,18 @@
 # Auditoria de rastreabilidade
 
 Scripts que conferem, de ponta a ponta, se os números do painel batem com a
-planilha de origem. Rodar depois de cada atualização da base.
+planilha de origem (Avançar Cidades). Rodar depois de cada atualização da base.
 
 Requisitos: Python 3 com openpyxl; Node com playwright (Chromium).
 
 | Script | O que verifica |
 |---|---|
-| `a_etl_vs_planilha.py` | Planilha → `dados.json`: campo a campo de cada registro, entregas de cada empreendimento, tipologia e cobertura. |
-| `b_dump_js.js` | Roda o painel no navegador e despeja o cálculo de todas as combinações de filtros. |
-| `c_comparar.py` | Compara esse despejo com um cálculo independente: totais, funil, dimensões, entregas e migrados. |
-| `d_dom.js` | Confere o que está desenhado na tela (cartões, abas, funil, tabelas) e a soma de cada lista de detalhe. |
-| `e_csv_radar.js` | CSV exportado (colunas e somas) e integridade do Radar de Propostas. |
-| `f_assistente.py` (+ `f_assistente_runner.js`) | Assistente: gera ~9.000 perguntas com resposta conhecida — valores, contagens, entregas, funil, rankings (por proposta, empreendimento, proponente, município, UF, região, ano, tipologia, situação, estágio, modalidade, fonte e agente, por valor, por nº de propostas e por entrega) e a ficha de cada proposta da base, pelo número, pelo ID Governa e pela linha. Confere cada número contra um cálculo independente em Python. |
+| `a_etl_vs_planilha.py` | Planilha → `dados.json`: campo a campo de cada registro do programa (valores, situação, agente), porte e a classificação da aba Classificação (tipologia e componentes), pelo número da proposta. |
+| `b_dump_js.js` | Roda o painel no navegador e despeja o cálculo de todas as combinações de filtros (porte × visão × ano / região / UF / tipologia). |
+| `c_comparar.py` | Compara esse despejo com um cálculo independente: totais, funil (até o desembolso), dimensões, porte, componentes e execução financeira. |
+| `d_dom.js` | Confere o que está desenhado na tela (cartões, abas Por tipologia / Por porte / Por componente, funil, tabelas) e a soma da lista de cada componente. |
+| `e_csv_radar.js` | CSV exportado (colunas e somas, inclusive desembolsado) e integridade do Radar de Propostas. |
+| `f_assistente.py` (+ `f_assistente_runner.js`) | Assistente: gera ~7.600 perguntas com resposta conhecida — valores, contagens, desembolso, componentes, funil, rankings (por proposta, empreendimento, proponente, município, UF, região, ano, tipologia, porte, situação, estágio, fonte e agente, por valor, por nº de propostas e por componente) e a ficha de cada proposta, pelo número, pelo contrato e pela linha. Confere cada número contra um cálculo independente em Python. |
 | `h_responsivo.js` | Overflow horizontal e responsividade: em 10 larguras (320 a 1600), nos dois temas, com os blocos e menus abertos, mede se a página rola para o lado e lista todo elemento que ultrapassa a tela ou recorta conteúdo. |
 | `i_unidade_bi.js` | Unidade dos valores: varre o texto visível do painel, do Radar, das dicas e das respostas do assistente atrás de qualquer valor em R$ que não esteja em bilhões com duas casas decimais. |
 | `g_assistente_ui.js` | Assistente pela interface: abre a janela, pergunta, clica nos botões e confere se a tela (cartões, lista de empreendimentos, Propostas desta seleção) mostra os números da resposta — inclusive se o ranking de propostas é a mesma lista, na mesma ordem, da tabela “Propostas desta seleção”. |
@@ -31,15 +31,19 @@ node h_responsivo.js <pasta do painel> index.html,propostas.html
 node i_unidade_bi.js <pasta do painel>
 ```
 
-Divergência esperada e inofensiva: `a_etl_vs_planilha.py` acusa 3 diferenças de
-texto em empreendimentos que contêm espaço não separável na planilha — o ETL o
-converte em espaço comum.
+Antes das auditorias, `python3 verificar.py <planilha.xlsx>` (na raiz) confere
+se toda proposta do programa tem linha na aba Classificação.
+
+As auditorias de navegador precisam do Playwright (`npm i playwright`); o
+caminho do Chromium está fixo em `executablePath` nos scripts `.js` — ajuste
+para a máquina em uso. Em `file://`, o aviso de CORS ao buscar `dados.json` é
+esperado: o painel usa os dados embutidos.
 
 ## Assistente do painel
 
 O assistente (`assets/js/componentes/assistente.js`) roda inteiro no navegador,
 sem IA externa. Os números vêm de `Dados.calcular`, `Dados.totalizar`,
-`Dados.agregarEntregas` e, nas listas de propostas, de
+`Dados.agregarComponentes`, `Dados.execucaoFinanceira` e, nas listas de propostas, de
 `PG.Painel.agregarPropostasSelecao` — a mesma função que monta a tabela
 “Propostas desta seleção”, para a lista do assistente e a da tela nunca
 divergirem. As explicações vêm da lista `BASE_CONCEITOS` no próprio arquivo.
@@ -52,7 +56,7 @@ no `f_assistente.py`, para a auditoria conferir.
 
 A ficha de um empreendimento (`respostaFicha`) é uma consulta à base inteira,
 independente dos filtros da tela: localiza o registro pelo número da proposta,
-pelo contrato, pelo ID Governa, pela linha da base ou pelo nome, e diz inclusive
+pelo contrato, pela linha da base ou pelo nome, e diz inclusive
 quando a proposta não entra nos números do painel.
 
 Rode `f_assistente.py` e `g_assistente_ui.js` depois de qualquer mudança nele ou

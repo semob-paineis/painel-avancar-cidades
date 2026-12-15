@@ -1,5 +1,6 @@
 /* AUDITORIA (b): roda o painel no navegador e despeja o resultado de
-   PG.Dados.calcular() para todas as combinações de filtros. */
+   PG.Dados.calcular() para todas as combinações de filtros
+   (porte × visão × ano / região / UF / tipologia). */
 const { chromium } = require('playwright');
 const fs = require('fs');
 
@@ -16,9 +17,9 @@ const fs = require('fs');
     const op = PG.Dados.meta.opcoes;
     const combos = [];
     const base = { cenario: 'Consolidado', visao: 'selecionado', ano: 'todos',
-                   regiao: 'todas', uf: 'todas', modo: 'todos', metricaInfra: 'entregas' };
+                   regiao: 'todas', uf: 'todas', modo: 'todos', metricaInfra: 'valor' };
     const tipos = (op.tipologias && op.tipologias.length) ? op.tipologias : op.modos;
-    // Um eixo por vez, e depois os cruzamentos de visão x cenário x tipologia.
+    // Um eixo por vez, e depois os cruzamentos de visão x porte x tipologia.
     ['Consolidado'].concat(op.cenarios.slice(1)).forEach(c =>
       ['selecionado', 'contratado'].forEach(v => {
         combos.push(Object.assign({}, base, { cenario: c, visao: v }));
@@ -40,11 +41,13 @@ const fs = require('fs');
       funil: r.funil.etapas.map(e => ({ chave: e.chave, q: e.quantidade, v: e.valor, c: e.conversao })),
       composicao: r.funil.composicao,
       modos: r.modos.map(l => ({ chave: l.chave, propostas: l.propostas, valor: l.valor,
-                                 km: l.km, unidades: l.unidades, participacao: l.participacao })),
-      entregas: r.entregas ? { empreendimentos: r.entregas.empreendimentos,
-        itens: r.entregas.itens.map(i => ({ chave: i.chave, valor: i.valor,
-          empreendimentos: i.empreendimentos })) } : null,
-      migrados: r.migrados,
+                                 participacao: l.participacao })),
+      faixas: r.faixas.map(l => ({ chave: l.chave, propostas: l.propostas, valor: l.valor })),
+      componentes: r.componentes ? {
+        itens: r.componentes.itens.map(i => ({ chave: i.chave, propostas: i.propostas, valor: i.valor,
+          desembolsado: i.desembolsado })),
+        semDetalhe: r.componentes.semDetalhe } : null,
+      ef: r.execucaoFinanceira,
       regioes: r.regioes.map(l => ({ chave: l.chave, propostas: l.propostas, valor: l.valor })),
       anos: r.anos.map(l => ({ chave: l.chave, propostas: l.propostas, valor: l.valor })),
       ufs: r.ufs.map(l => ({ chave: l.chave, propostas: l.propostas, valor: l.valor })),
