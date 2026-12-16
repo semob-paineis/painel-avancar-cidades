@@ -1,8 +1,8 @@
 {
  "meta": {
-  "dataAtualizacao": "15/12/2026",
-  "geradoEm": "2026-12-15T12:39:01-03:00",
-  "origem": "projeto_avancar_cidades_INDICADORES.xlsx",
+  "dataAtualizacao": "16/12/2026",
+  "geradoEm": "2026-12-16T16:58:30-03:00",
+  "origem": "projeto_avancar_cidades_INDICADORES_16122026.xlsx",
   "total": 58,
   "colunas": [
    {
@@ -121,15 +121,15 @@
   "resumo": [
    {
     "grupo": "Contratados",
-    "quantidade": 30,
-    "apoio": 1943831924.15,
-    "contratado": 1100087174.33,
-    "desembolsado": 228484934.47
+    "quantidade": 31,
+    "apoio": 1963455631.55,
+    "contratado": 1119710881.73,
+    "desembolsado": 229731467.9
    },
    {
     "grupo": "A contratar",
-    "quantidade": 28,
-    "apoio": 2409822276.8,
+    "quantidade": 27,
+    "apoio": 2390198569.4,
     "contratado": 0.0,
     "desembolsado": 0.0
    }
@@ -209,8 +209,8 @@
    "faixa": "R$ 10 a 30 mi",
    "apoio": 26600000.0,
    "valorContratado": 26600000.0,
-   "valorLiberado": 12570714.12,
-   "pctDesembolsado": 0.4726,
+   "valorLiberado": 13526395.94,
+   "pctDesembolsado": 0.5085,
    "agente": "CAIXA",
    "situacao": "Contratada",
    "situacaoExecucao": "Não iniciada",
@@ -329,8 +329,8 @@
    "faixa": "R$ 30 a 100 mi",
    "apoio": 100000000.0,
    "valorContratado": 100000000.0,
-   "valorLiberado": 22050730.39,
-   "pctDesembolsado": 0.2205,
+   "valorLiberado": 22116907.35,
+   "pctDesembolsado": 0.2212,
    "agente": "CAIXA",
    "situacao": "Contratada",
    "situacaoExecucao": "Em execução",
@@ -609,8 +609,8 @@
    "faixa": "R$ 30 a 100 mi",
    "apoio": 41380949.18,
    "valorContratado": 41380949.18,
-   "valorLiberado": 1298010.0,
-   "pctDesembolsado": 0.0314,
+   "valorLiberado": 1522684.65,
+   "pctDesembolsado": 0.0368,
    "agente": "CAIXA",
    "situacao": "Contratada",
    "situacaoExecucao": "Em execução",
@@ -1068,13 +1068,13 @@
    "tipologia": "Qualificação viária",
    "faixa": "R$ 10 a 30 mi",
    "apoio": 19623707.4,
-   "valorContratado": 0.0,
+   "valorContratado": 19623707.4,
    "valorLiberado": 0.0,
-   "pctDesembolsado": null,
+   "pctDesembolsado": 0.0,
    "agente": "CAIXA",
-   "situacao": "Em ação preparatória",
-   "situacaoExecucao": "Em contratação",
-   "grupo": "A contratar"
+   "situacao": "Contratada",
+   "situacaoExecucao": "Não iniciada",
+   "grupo": "Contratados"
   },
   {
    "classificacao": "Selecionada",
