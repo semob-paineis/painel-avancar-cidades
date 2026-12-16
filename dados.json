@@ -1,9 +1,9 @@
 {
  "meta": {
   "programa": "Avançar Cidades",
-  "dataAtualizacao": "15/12/2026",
-  "geradoEm": "2026-12-15T12:40:05-03:00",
-  "origem": "projeto_avancar_cidades_INDICADORES.xlsx",
+  "dataAtualizacao": "16/12/2026",
+  "geradoEm": "2026-12-16T16:58:29-03:00",
+  "origem": "projeto_avancar_cidades_INDICADORES_16122026.xlsx",
   "escopo": {
    "tiposNoEscopo": [
     "Avançar Cidades"
@@ -11,11 +11,11 @@
    "registrosNoEscopo": 58
   },
   "conferencia": {
-   "propostasContratadas": 30,
-   "valorContratado": 1100087174.33,
+   "propostasContratadas": 31,
+   "valorContratado": 1119710881.73,
    "propostasSelecionadas": 58,
    "valorSelecionado": 4353654200.95,
-   "valorDesembolsado": 228484934.47
+   "valorDesembolsado": 229731467.9
   },
   "opcoes": {
    "cenarios": [
@@ -353,7 +353,7 @@
    "apoio": 26600000.0,
    "contrapartida": 1400000.0,
    "valorContratado": 26600000.0,
-   "valorLiberado": 12570714.12,
+   "valorLiberado": 13526395.94,
    "anoPortaria": 2023,
    "rotuloAno": "2023",
    "portaria": "nº 747, de 20 de junho de 2023",
@@ -638,7 +638,7 @@
    "apoio": 100000000.0,
    "contrapartida": 20511766.35,
    "valorContratado": 100000000.0,
-   "valorLiberado": 22050730.39,
+   "valorLiberado": 22116907.35,
    "anoPortaria": 2023,
    "rotuloAno": "2023",
    "portaria": "nº 830, de 29 de junho de 2023",
@@ -1282,7 +1282,7 @@
    "apoio": 41380949.18,
    "contrapartida": 2177944.7,
    "valorContratado": 41380949.18,
-   "valorLiberado": 1298010.0,
+   "valorLiberado": 1522684.65,
    "anoPortaria": 2025,
    "rotuloAno": "2025",
    "portaria": "nº 1248, de 30 de outubro de 2025",
@@ -2293,17 +2293,17 @@
    "agente": "CAIXA",
    "fonte": "FIN",
    "empreendimento": "Obras de Qualificação Viária do Município de Ivoti/RS",
-   "situacao": "Em ação preparatória",
-   "etapa": "aContratar",
-   "execucao": "Em contratação",
+   "situacao": "Contratada",
+   "etapa": "contratado",
+   "execucao": "Não iniciada",
    "apoio": 19623707.4,
    "contrapartida": 1032826.71,
-   "valorContratado": 0.0,
+   "valorContratado": 19623707.4,
    "valorLiberado": 0.0,
    "anoPortaria": 2026,
    "rotuloAno": "2026",
    "portaria": "nº 788, de 7 de julho de 2026",
-   "dataAssinatura": null,
+   "dataAssinatura": "2026-11-03",
    "processoSei": "80000.007282/2026-52",
    "observacoes": null,
    "noEscopo": true,
@@ -2317,7 +2317,7 @@
    "componentes": [],
    "situacaoClassificacao": "Sugerida (nome do empreendimento)",
    "modo": "Qualificação viária",
-   "categoria": "Em contratação",
+   "categoria": "Não iniciada",
    "alertas": []
   },
   {
