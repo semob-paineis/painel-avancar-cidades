@@ -1,20 +1,20 @@
 {
  "meta": {
   "programa": "Avançar Cidades",
-  "dataAtualizacao": "16/12/2026",
-  "geradoEm": "2026-12-16T16:58:29-03:00",
-  "origem": "projeto_avancar_cidades_INDICADORES_16122026.xlsx",
+  "dataAtualizacao": "29/12/2026",
+  "geradoEm": "2026-12-29T09:26:25-03:00",
+  "origem": "projeto_avancar_cidades_INDICADORES_29122026.xlsx",
   "escopo": {
    "tiposNoEscopo": [
     "Avançar Cidades"
    ],
-   "registrosNoEscopo": 58
+   "registrosNoEscopo": 61
   },
   "conferencia": {
    "propostasContratadas": 31,
    "valorContratado": 1119710881.73,
-   "propostasSelecionadas": 58,
-   "valorSelecionado": 4353654200.95,
+   "propostasSelecionadas": 61,
+   "valorSelecionado": 4762278978.89,
    "valorDesembolsado": 229731467.9
   },
   "opcoes": {
@@ -39,11 +39,13 @@
     "Sul"
    ],
    "ufs": [
+    "GO",
     "MG",
     "MS",
     "MT",
     "PI",
     "PR",
+    "RN",
     "RS",
     "SC",
     "SE",
@@ -150,7 +152,7 @@
   ],
   "classificacao": {
    "porSituacao": {
-    "Sugerida (nome do empreendimento)": 58
+    "Sugerida (nome do empreendimento)": 61
    },
    "semRegistroNaBase": []
   },
@@ -194,7 +196,7 @@
  },
  "registros": [
   {
-   "id": 584,
+   "id": 591,
    "proposta": "425220212/2021",
    "anoProposta": 2021,
    "tci": "3-0615306",
@@ -239,7 +241,7 @@
    ]
   },
   {
-   "id": 585,
+   "id": 592,
    "proposta": "389520301/2019",
    "anoProposta": 2019,
    "tci": "3-0622984",
@@ -285,7 +287,7 @@
    ]
   },
   {
-   "id": 586,
+   "id": 593,
    "proposta": "424521211/2021",
    "anoProposta": 2021,
    "tci": "3-0621126",
@@ -332,7 +334,7 @@
    ]
   },
   {
-   "id": 587,
+   "id": 594,
    "proposta": "428123006/2022",
    "anoProposta": 2022,
    "tci": "3-0622990",
@@ -381,7 +383,7 @@
    ]
   },
   {
-   "id": 588,
+   "id": 595,
    "proposta": "430520711/2022",
    "anoProposta": 2022,
    "tci": "3-0626581",
@@ -428,7 +430,7 @@
    ]
   },
   {
-   "id": 589,
+   "id": 596,
    "proposta": "426720703/2022",
    "anoProposta": 2022,
    "tci": "3-0626579",
@@ -475,7 +477,7 @@
    ]
   },
   {
-   "id": 590,
+   "id": 597,
    "proposta": "419721111/2021",
    "anoProposta": 2021,
    "tci": "3-0624718",
@@ -524,7 +526,7 @@
    ]
   },
   {
-   "id": 591,
+   "id": 598,
    "proposta": "430022109/2022",
    "anoProposta": 2022,
    "tci": "3-0624120",
@@ -570,7 +572,7 @@
    ]
   },
   {
-   "id": 592,
+   "id": 599,
    "proposta": "4263242402/2022",
    "anoProposta": 2022,
    "tci": "3-0624596",
@@ -617,7 +619,7 @@
    ]
   },
   {
-   "id": 593,
+   "id": 600,
    "proposta": "420922909/2021",
    "anoProposta": 2023,
    "tci": "3-0622992",
@@ -664,7 +666,7 @@
    ]
   },
   {
-   "id": 594,
+   "id": 601,
    "proposta": "426823003/2022",
    "anoProposta": 2022,
    "tci": "3-0627698",
@@ -710,7 +712,7 @@
    ]
   },
   {
-   "id": 595,
+   "id": 602,
    "proposta": "434722804/2023",
    "anoProposta": 2023,
    "tci": "3-0626898",
@@ -755,7 +757,7 @@
    ]
   },
   {
-   "id": 596,
+   "id": 603,
    "proposta": "433521603/2023",
    "anoProposta": 2023,
    "tci": "3-0634073",
@@ -800,7 +802,7 @@
    ]
   },
   {
-   "id": 597,
+   "id": 604,
    "proposta": "427923005/2022",
    "anoProposta": 2022,
    "tci": "3-0627151",
@@ -845,7 +847,7 @@
    ]
   },
   {
-   "id": 598,
+   "id": 605,
    "proposta": "439022011/2023",
    "anoProposta": 2023,
    "tci": "3-0633098",
@@ -890,7 +892,7 @@
    "alertas": []
   },
   {
-   "id": 599,
+   "id": 606,
    "proposta": "438422010/2023",
    "anoProposta": 2023,
    "tci": "3-0644471",
@@ -935,7 +937,7 @@
    ]
   },
   {
-   "id": 600,
+   "id": 607,
    "proposta": "436221707/2023",
    "anoProposta": 2023,
    "tci": "3-0644652",
@@ -983,7 +985,7 @@
    "alertas": []
   },
   {
-   "id": 601,
+   "id": 608,
    "proposta": "436821309/2023",
    "anoProposta": 2023,
    "tci": null,
@@ -1032,7 +1034,7 @@
    "alertas": []
   },
   {
-   "id": 602,
+   "id": 609,
    "proposta": "436120507/2023",
    "anoProposta": 2023,
    "tci": null,
@@ -1080,7 +1082,7 @@
    "alertas": []
   },
   {
-   "id": 603,
+   "id": 610,
    "proposta": "437920309/2023",
    "anoProposta": 2023,
    "tci": "3-0647823",
@@ -1123,7 +1125,7 @@
    "alertas": []
   },
   {
-   "id": 604,
+   "id": 611,
    "proposta": "437520410/2023",
    "anoProposta": 2023,
    "tci": "3-0645727",
@@ -1168,7 +1170,7 @@
    "alertas": []
   },
   {
-   "id": 605,
+   "id": 612,
    "proposta": "440120811/2024",
    "anoProposta": 2024,
    "tci": "3-0647336",
@@ -1211,7 +1213,7 @@
    "alertas": []
   },
   {
-   "id": 606,
+   "id": 613,
    "proposta": "44122450302/2025",
    "anoProposta": 2025,
    "tci": null,
@@ -1261,7 +1263,7 @@
    "alertas": []
   },
   {
-   "id": 607,
+   "id": 614,
    "proposta": "442422504/2025",
    "anoProposta": 2025,
    "tci": null,
@@ -1311,7 +1313,7 @@
    "alertas": []
   },
   {
-   "id": 608,
+   "id": 615,
    "proposta": "447522107/2025",
    "anoProposta": 2025,
    "tci": null,
@@ -1358,7 +1360,7 @@
    ]
   },
   {
-   "id": 609,
+   "id": 616,
    "proposta": "435922807/2023",
    "anoProposta": 2023,
    "tci": null,
@@ -1408,7 +1410,7 @@
    ]
   },
   {
-   "id": 610,
+   "id": 617,
    "proposta": "448322208/2025",
    "anoProposta": 2025,
    "tci": null,
@@ -1455,7 +1457,7 @@
    "alertas": []
   },
   {
-   "id": 611,
+   "id": 618,
    "proposta": "447720208/2025",
    "anoProposta": 2025,
    "tci": null,
@@ -1500,7 +1502,7 @@
    ]
   },
   {
-   "id": 612,
+   "id": 619,
    "proposta": "439920110/2024",
    "anoProposta": 2024,
    "tci": null,
@@ -1543,7 +1545,7 @@
    "alertas": []
   },
   {
-   "id": 613,
+   "id": 620,
    "proposta": "445421605/2025",
    "anoProposta": 2025,
    "tci": null,
@@ -1586,7 +1588,7 @@
    "alertas": []
   },
   {
-   "id": 614,
+   "id": 621,
    "proposta": "444322504/2025",
    "anoProposta": 2025,
    "tci": null,
@@ -1629,7 +1631,7 @@
    "alertas": []
   },
   {
-   "id": 615,
+   "id": 622,
    "proposta": "438520902/2024",
    "anoProposta": 2024,
    "tci": null,
@@ -1672,7 +1674,7 @@
    "alertas": []
   },
   {
-   "id": 616,
+   "id": 623,
    "proposta": "448821601/2026",
    "anoProposta": 2026,
    "tci": null,
@@ -1715,7 +1717,7 @@
    "alertas": []
   },
   {
-   "id": 617,
+   "id": 624,
    "proposta": "441821102/2025",
    "anoProposta": 2025,
    "tci": null,
@@ -1758,7 +1760,7 @@
    "alertas": []
   },
   {
-   "id": 618,
+   "id": 625,
    "proposta": "444621305/2025",
    "anoProposta": 2025,
    "tci": null,
@@ -1801,7 +1803,7 @@
    "alertas": []
   },
   {
-   "id": 619,
+   "id": 626,
    "proposta": "4476231009/2025",
    "anoProposta": 2025,
    "tci": null,
@@ -1846,7 +1848,7 @@
    "alertas": []
   },
   {
-   "id": 620,
+   "id": 627,
    "proposta": "445220305/2025",
    "anoProposta": 2025,
    "tci": null,
@@ -1889,7 +1891,7 @@
    "alertas": []
   },
   {
-   "id": 621,
+   "id": 628,
    "proposta": "445320505/2025",
    "anoProposta": 2025,
    "tci": null,
@@ -1932,7 +1934,7 @@
    "alertas": []
   },
   {
-   "id": 622,
+   "id": 629,
    "proposta": "445020305/2025",
    "anoProposta": 2025,
    "tci": null,
@@ -1975,7 +1977,7 @@
    "alertas": []
   },
   {
-   "id": 623,
+   "id": 630,
    "proposta": "445122008/2025",
    "anoProposta": 2025,
    "tci": null,
@@ -2018,7 +2020,7 @@
    "alertas": []
   },
   {
-   "id": 624,
+   "id": 631,
    "proposta": "4494242710/2025",
    "anoProposta": 2025,
    "tci": null,
@@ -2061,7 +2063,7 @@
    "alertas": []
   },
   {
-   "id": 625,
+   "id": 632,
    "proposta": "444021604/2025",
    "anoProposta": 2025,
    "tci": null,
@@ -2104,7 +2106,7 @@
    "alertas": []
   },
   {
-   "id": 626,
+   "id": 633,
    "proposta": "453621202/2026",
    "anoProposta": 2026,
    "tci": null,
@@ -2147,7 +2149,7 @@
    "alertas": []
   },
   {
-   "id": 627,
+   "id": 634,
    "proposta": "453721302/2026",
    "anoProposta": 2026,
    "tci": null,
@@ -2190,7 +2192,7 @@
    "alertas": []
   },
   {
-   "id": 628,
+   "id": 635,
    "proposta": "454720603/2026",
    "anoProposta": 2026,
    "tci": null,
@@ -2233,7 +2235,7 @@
    "alertas": []
   },
   {
-   "id": 629,
+   "id": 636,
    "proposta": "450320112/2025",
    "anoProposta": 2025,
    "tci": null,
@@ -2278,7 +2280,7 @@
    ]
   },
   {
-   "id": 630,
+   "id": 637,
    "proposta": "455620104/2026",
    "anoProposta": 2026,
    "tci": null,
@@ -2321,7 +2323,7 @@
    "alertas": []
   },
   {
-   "id": 631,
+   "id": 638,
    "proposta": "4460233005/2025",
    "anoProposta": 2025,
    "tci": null,
@@ -2366,7 +2368,7 @@
    "alertas": []
   },
   {
-   "id": 632,
+   "id": 639,
    "proposta": "4484241009/2025",
    "anoProposta": 2025,
    "tci": null,
@@ -2411,7 +2413,7 @@
    "alertas": []
   },
   {
-   "id": 633,
+   "id": 640,
    "proposta": "444823004/2025",
    "anoProposta": 2025,
    "tci": null,
@@ -2454,7 +2456,7 @@
    "alertas": []
   },
   {
-   "id": 634,
+   "id": 641,
    "proposta": "451422711/2025",
    "anoProposta": 2025,
    "tci": null,
@@ -2497,7 +2499,7 @@
    "alertas": []
   },
   {
-   "id": 635,
+   "id": 642,
    "proposta": "452521912/2025",
    "anoProposta": 2025,
    "tci": null,
@@ -2540,7 +2542,7 @@
    "alertas": []
   },
   {
-   "id": 636,
+   "id": 643,
    "proposta": "452923001/2026",
    "anoProposta": 2026,
    "tci": null,
@@ -2583,7 +2585,7 @@
    "alertas": []
   },
   {
-   "id": 637,
+   "id": 644,
    "proposta": "453121706/2026",
    "anoProposta": 2026,
    "tci": null,
@@ -2626,7 +2628,7 @@
    "alertas": []
   },
   {
-   "id": 638,
+   "id": 645,
    "proposta": "458622606/2026",
    "anoProposta": 2026,
    "tci": null,
@@ -2669,7 +2671,7 @@
    "alertas": []
   },
   {
-   "id": 639,
+   "id": 646,
    "proposta": "4576231706/2026",
    "anoProposta": 2026,
    "tci": null,
@@ -2714,7 +2716,7 @@
    "alertas": []
   },
   {
-   "id": 640,
+   "id": 647,
    "proposta": "458522606/2026",
    "anoProposta": 2026,
    "tci": null,
@@ -2757,7 +2759,7 @@
    "alertas": []
   },
   {
-   "id": 641,
+   "id": 648,
    "proposta": "456822205/2026",
    "anoProposta": 2026,
    "tci": null,
@@ -2793,6 +2795,135 @@
    "migrado": false,
    "tipologia": "Qualificação viária",
    "criterioTipologia": "Nome descreve qualificação viária, pavimentação e/ou drenagem.",
+   "componentes": [],
+   "situacaoClassificacao": "Sugerida (nome do empreendimento)",
+   "modo": "Qualificação viária",
+   "categoria": "Em contratação",
+   "alertas": []
+  },
+  {
+   "id": 649,
+   "proposta": "455121004/2026",
+   "anoProposta": 2026,
+   "tci": null,
+   "contrato": null,
+   "tipo": "Avançar Cidades",
+   "programa": "Avançar Cidades",
+   "uf": "MT",
+   "regiao": "Centro-Oeste",
+   "municipio": "Canarana",
+   "proponente": "Prefeitura de Canarana",
+   "tipoProponente": "Município",
+   "agente": "CAIXA",
+   "fonte": "FIN",
+   "empreendimento": "Obras de Qualificação Viária do Município de Canarana/MT",
+   "situacao": "Em ação preparatória",
+   "etapa": "aContratar",
+   "execucao": "Em contratação",
+   "apoio": 53850750.0,
+   "contrapartida": 2834250.0,
+   "valorContratado": 0.0,
+   "valorLiberado": 0.0,
+   "anoPortaria": 2026,
+   "rotuloAno": "2026",
+   "portaria": "nº 1.747, de 15 de dezembro de 2026",
+   "dataAssinatura": null,
+   "processoSei": "80000.012879/2026-19",
+   "observacoes": null,
+   "noEscopo": true,
+   "faixa": "R$ 30 a 100 mi",
+   "km": 0.0,
+   "unidades": 0.0,
+   "entregas": null,
+   "migrado": false,
+   "tipologia": "Qualificação viária",
+   "criterioTipologia": "Automática: qualificação viária, pavimentação e/ou drenagem.",
+   "componentes": [],
+   "situacaoClassificacao": "Sugerida (nome do empreendimento)",
+   "modo": "Qualificação viária",
+   "categoria": "Em contratação",
+   "alertas": []
+  },
+  {
+   "id": 651,
+   "proposta": "453821607/2026",
+   "anoProposta": 2026,
+   "tci": null,
+   "contrato": null,
+   "tipo": "Avançar Cidades",
+   "programa": "Avançar Cidades",
+   "uf": "RN",
+   "regiao": "Nordeste",
+   "municipio": "Natal",
+   "proponente": "Prefeitura de Natal",
+   "tipoProponente": "Município",
+   "agente": "CAIXA",
+   "fonte": "FIN",
+   "empreendimento": "Qualificação Viária do Município de Natal/RN",
+   "situacao": "Em ação preparatória",
+   "etapa": "aContratar",
+   "execucao": "Em contratação",
+   "apoio": 142500000.0,
+   "contrapartida": 7500000.0,
+   "valorContratado": 0.0,
+   "valorLiberado": 0.0,
+   "anoPortaria": 2026,
+   "rotuloAno": "2026",
+   "portaria": "nº 1.763, de 16 de dezembro de 2026",
+   "dataAssinatura": null,
+   "processoSei": "80000.013176/2026-16",
+   "observacoes": null,
+   "noEscopo": true,
+   "faixa": "Acima de R$ 100 mi",
+   "km": 0.0,
+   "unidades": 0.0,
+   "entregas": null,
+   "migrado": false,
+   "tipologia": "Qualificação viária",
+   "criterioTipologia": "Automática: qualificação viária, pavimentação e/ou drenagem.",
+   "componentes": [],
+   "situacaoClassificacao": "Sugerida (nome do empreendimento)",
+   "modo": "Qualificação viária",
+   "categoria": "Em contratação",
+   "alertas": []
+  },
+  {
+   "id": 652,
+   "proposta": "45741230405/2026",
+   "anoProposta": 2026,
+   "tci": null,
+   "contrato": null,
+   "tipo": "Avançar Cidades",
+   "programa": "Avançar Cidades",
+   "uf": "GO",
+   "regiao": "Centro-Oeste",
+   "municipio": "Águas Lindas de Goiás",
+   "proponente": "Prefeitura de Águas Lindas de Goiás",
+   "tipoProponente": "Município",
+   "agente": "CAIXA",
+   "fonte": "FIN",
+   "empreendimento": "Qualificação Viária do Município de Águas Lindas de Goiás/GO",
+   "situacao": "Em ação preparatória",
+   "etapa": "aContratar",
+   "execucao": "Em contratação",
+   "apoio": 212274027.94,
+   "contrapartida": 0.0,
+   "valorContratado": 0.0,
+   "valorLiberado": 0.0,
+   "anoPortaria": 2026,
+   "rotuloAno": "2026",
+   "portaria": "nº 1.817, de 23 de dezembro de 2026",
+   "dataAssinatura": null,
+   "processoSei": null,
+   "observacoes": null,
+   "noEscopo": true,
+   "faixa": "Acima de R$ 100 mi",
+   "km": 0.0,
+   "unidades": 0.0,
+   "entregas": null,
+   "migrado": false,
+   "tipologia": "Qualificação viária",
+   "criterioTipologia": "Automática: qualificação viária, pavimentação e/ou drenagem.",
    "componentes": [],
    "situacaoClassificacao": "Sugerida (nome do empreendimento)",
    "modo": "Qualificação viária",
